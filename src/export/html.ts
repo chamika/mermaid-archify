@@ -1,5 +1,6 @@
 import fontFaceCss from 'virtual:font-face';
 import type { Scene } from '../scene/types';
+import type { Theme } from '../viewer/theme';
 
 export const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 /** JavaScript safe inside <script>: no `</script`, no `<!--`. Not for JSON or plain text, which it would alter. */
@@ -25,7 +26,7 @@ function sourceScript(source: string): string {
  * A single offline HTML file: the prebuilt viewer runtime + the laid-out Scene.
  * It needs neither Mermaid nor ELK to open, and keeps every interaction.
  */
-export function buildStandaloneHtml(scene: Scene, source: string, viewerJs: string, theme: 'light' | 'dark'): string {
+export function buildStandaloneHtml(scene: Scene, source: string, viewerJs: string, theme: Theme): string {
   const title = escapeHtml(scene.title ?? `${scene.kind} diagram`);
   return `<!doctype html>
 <html lang="en" data-theme="${theme}">

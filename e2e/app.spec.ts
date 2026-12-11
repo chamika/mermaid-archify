@@ -102,11 +102,27 @@ test('hiding the code gives the diagram the full width', async ({ page }) => {
   await expectCentred(page);
 });
 
-test('theme toggle flips data-theme', async ({ page }) => {
-  const before = await page.evaluate(() => document.documentElement.dataset.theme ?? 'auto');
-  await page.getByRole('button', { name: 'Toggle theme' }).click();
-  const after = await page.evaluate(() => document.documentElement.dataset.theme);
-  expect(after).not.toBe(before);
+test('theme toggle cycles dark, light and print, and remembers the choice', async ({ page }) => {
+  const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+  const canvas = () => page.locator('.ma-viewer').evaluate((el) => getComputedStyle(el).backgroundColor);
+  const toggle = page.getByRole('button', { name: 'Toggle theme' });
+  await page.evaluate(() => localStorage.setItem('mermaid-archify:theme', 'dark'));
+  await page.reload();
+  await expect(page.locator('.ma-svg')).toBeVisible();
+  await toggle.click();
+  expect(await theme()).toBe('light');
+  await toggle.click();
+  expect(await theme()).toBe('print');
+  await expect(toggle).toHaveAttribute('title', /Print/);
+  expect(await canvas()).toBe('rgb(255, 255, 255)');
+  await page.reload();
+  await expect(page.locator('.ma-svg')).toBeVisible();
+  expect(await theme()).toBe('print');
+  // On a light OS the media-query palette must not win over the chosen print theme.
+  await page.emulateMedia({ colorScheme: 'light' });
+  expect(await canvas()).toBe('rgb(255, 255, 255)');
+  await toggle.click();
+  expect(await theme()).toBe('dark');
 });
 
 test('share link round-trips the source', async ({ page, context }) => {

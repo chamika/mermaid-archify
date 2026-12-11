@@ -3,7 +3,10 @@
 Archify-style interactive diagrams from Mermaid source. Write Mermaid on the
 left; get an explorable diagram on the right, with typed components, focus and
 upstream/downstream details, a finder, a route probe, trace playback, a
-minimap, dark/light themes, and exports (standalone interactive HTML, SVG, PNG).
+minimap, dark, light and print themes, and exports (standalone interactive
+HTML, SVG, PNG). The print theme is white, with darker lines for paper, and
+its SVG/PNG exports have a transparent background, ready to drop into a
+document.
 
 Live: **https://mermaid-archify.pages.dev**
 
@@ -28,6 +31,7 @@ pre-commit hooks. Output is identical to the app's **Interactive HTML** and
 npx mermaid-archify diagram.mmd -o diagram.html               # standalone interactive HTML
 npx mermaid-archify diagram.mmd -o diagram.svg --theme light  # SVG, light palette baked in
 npx mermaid-archify diagram.mmd -o diagram.png                 # PNG at 2×, like the app's export
+npx mermaid-archify diagram.mmd -o diagram.png --theme print  # white palette, transparent background
 npx mermaid-archify "docs/**/*.mmd" --out-dir build/diagrams  # batch: build/diagrams/<path below docs/>.html
 npx mermaid-archify "docs/**/*.mmd" -f svg                    # batch: an .svg next to each input
 cat diagram.mmd | npx mermaid-archify - -f svg -o - > out.svg # stdin → stdout
@@ -38,7 +42,7 @@ cat diagram.mmd | npx mermaid-archify - -f svg -o - > out.svg # stdin → stdout
 | `-o, --out <file\|->` | Output file for a single input; its extension picks the format. `-` is stdout. |
 | `-d, --out-dir <dir>` | Write every output here, mirroring each input's path below its glob. |
 | `-f, --format html\|svg\|png` | Format when `-o` doesn't name one (default `html`); if both do, they must agree. |
-| `-t, --theme dark\|light` | Palette (default `dark`). |
+| `-t, --theme dark\|light\|print` | Palette (default `dark`). `print` is white, and its SVG/PNG have no background. |
 | `--direction LR\|RL\|TB\|BT` | Override the diagram direction (`TD` means `TB`). |
 | `--scale <n>` | PNG pixel ratio (default `2`). |
 | `--inline-styles` | SVG with its styles and palette as plain attributes (no CSS variables), for Illustrator, Figma, Office and other tools without CSS support. |
@@ -93,7 +97,7 @@ import markdownItMermaidArchify from 'mermaid-archify/markdown-it';  // VitePres
 ```
 
 Each diagram is isolated in shadow DOM, follows the page's theme
-(`<html data-theme>`, `<html class="dark">` or the OS), takes keyboard
+(`<html data-theme>`, `<html class="dark">` or the OS; `theme="print"` pins the print palette), takes keyboard
 shortcuts only while focused, and renders only when scrolled near. `npm run
 build:lib` builds the element into `dist-element/`; `embed.html` shows several
 on one page.
@@ -112,7 +116,7 @@ including the large, CJK, KaTeX and expanded-shape stress cases.
 | `test/invariants.test.ts` | Mutation tests: the invariant checker rejects each kind of defect it claims to catch. |
 | `test/{parse,layout,graph}.test.ts` | Focused unit tests for parsers, layout rules and viewer graph logic. |
 | `e2e/corpus.spec.ts` | Every fixture rendered by the real app in Chrome with real fonts: rendered text fits its shapes and label masks, no `NaN` geometry, no console errors, diagram fits the viewport. |
-| `e2e/visual.spec.ts` | Pixel baselines for 22 curated diagrams in both themes (`e2e/visual.spec.ts-snapshots/`, macOS; skipped on CI). |
+| `e2e/visual.spec.ts` | Pixel baselines for 22 curated diagrams in the dark and light themes, plus 7 in print (`e2e/visual.spec.ts-snapshots/`, macOS; skipped on CI). |
 | `e2e/app.spec.ts` | App flows: editing and errors, focus, finder, theme, share links, HTML/SVG/PNG export, offline export. |
 | `e2e/cli.spec.ts` | The CLI's HTML (byte-identical) and SVG match the app's exports for one diagram of each kind; its PNG matches Chrome's rendering of that SVG; batch globs, `file:line` errors, exit codes. |
 | `test/node.test.ts` | `render()` in plain Node, and CLI input/output path handling. |
@@ -190,7 +194,9 @@ failure path beats loop, and loop beats decision. Set
 choose: `auto` (default), `groups`, `depth` (one hue, darker per nesting
 level), `regions` (the structural colours, even with subgraphs) or `mono`
 (neutral dashed outlines). Author `style`/`classDef`/`linkStyle` colours still
-win.
+win. In a sequence diagram whose participants are all untyped, `auto` gives each
+participant its own hue, on its header and footer boxes; lifelines and
+messages stay neutral. `palette: mono` turns this off.
 
 Known gaps: KaTeX (`$$…$$`) labels show their LaTeX source.
 Mermaid's 40+ expanded node shapes are mapped onto shape families (storage,

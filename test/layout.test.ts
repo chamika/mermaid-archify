@@ -351,11 +351,49 @@ describe('subgraph palette', () => {
     expect(s.nodes.some((n) => n.accent) || s.edges.some((e) => e.accent)).toBe(false);
   });
 
-  test('mono leaves everything neutral; sequence diagrams are untouched', async () => {
+  test('mono leaves everything neutral; groups has no subgraph to colour in a sequence', async () => {
     const s = await scene(groups, { palette: 'mono' });
     expect([...s.groups, ...s.nodes, ...s.edges].some((b) => b.accent)).toBe(false);
-    const seq = await scene('sequenceDiagram\n  A->>B: hi', { palette: 'groups' });
-    expect(seq.nodes.some((n) => n.accent)).toBe(false);
+    for (const palette of ['groups', 'mono'] as const) {
+      const seq = await scene('sequenceDiagram\n  A->>B: hi', { palette });
+      expect(seq.nodes.some((n) => n.accent)).toBe(false);
+    }
+  });
+});
+
+describe('participant palette', () => {
+  const tones = (s: Scene) => s.nodes.map((n) => n.accent);
+  const footTones = (s: Scene) => s.seq!.footers.map((n) => n.accent);
+
+  test('auto gives each plain participant its own hue, in order, on header and footer', async () => {
+    const s = await scene('sequenceDiagram\n  participant C as APL CLI\n  participant E as Editor\n  participant R as AAM runtime\n  C->>E: stage\n  E-->>R: ok');
+    expect(tones(s)).toEqual(['tone-0', 'tone-1', 'tone-2']);
+    expect(footTones(s)).toEqual(['tone-0', 'tone-1', 'tone-2']);
+    expect(s.edges.some((e) => e.accent)).toBe(false); // messages stay neutral
+    expect(s.legend).toBeUndefined();
+  });
+
+  test('hues wrap after eight participants', async () => {
+    const names = 'ABCDEFGHIJ'.split('');
+    const s = await scene(`sequenceDiagram\n${names.map((n) => `  participant ${n}`).join('\n')}\n  A->>J: hi`);
+    expect(tones(s)).toEqual(names.map((_, i) => `tone-${i % 8}`));
+  });
+
+  test('a created participant gets a hue; a destroyed one has no footer', async () => {
+    const s = await scene('sequenceDiagram\n  participant A\n  A->>B: hi\n  create participant C\n  A->>C: make\n  destroy C\n  A-xC: bye');
+    expect(tones(s)).toEqual(['tone-0', 'tone-1', 'tone-2']);
+    expect(s.seq!.footers.map((n) => [n.id, n.accent])).toEqual([
+      ['A', 'tone-0'],
+      ['B', 'tone-1'],
+    ]);
+  });
+
+  test('a typed participant keeps the whole diagram neutral, like any typed diagram', async () => {
+    const s = await scene('sequenceDiagram\n  participant A\n  participant DB@{ \"type\": \"database\" } as Postgres\n  A->>DB: query');
+    expect(s.nodes.find((n) => n.id === 'DB')!.type).toBe('database');
+    expect([...tones(s), ...footTones(s)].some(Boolean)).toBe(false);
+    const actor = await scene('sequenceDiagram\n  actor U as Alice\n  participant B\n  U->>B: hi');
+    expect(tones(actor).some(Boolean)).toBe(false);
   });
 });
 

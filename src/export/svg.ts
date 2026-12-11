@@ -1,4 +1,5 @@
 import type { Scene } from '../scene/types';
+import type { Theme } from '../viewer/theme';
 import diagramCss from '../viewer/diagram.css?inline';
 import tokensCss from '../viewer/tokens.css?inline';
 
@@ -12,10 +13,11 @@ function resolvedTokens(el: Element): string {
 }
 
 /** Palette values for `theme`, read from tokens.css without a live document (headless rendering). */
-export function themeTokens(theme: 'light' | 'dark'): string {
+export function themeTokens(theme: Theme): string {
   // Quotes and whitespace vary: the CSS is minified in builds. The light block
   // inside the prefers-color-scheme query (`:root:not(...)`) is not matched.
-  const selector = theme === 'light' ? /(?:^|[\s}])\[data-theme=['"]?light['"]?\]\s*\{([^}]*)\}/ : /:root,\s*\[data-theme=['"]?dark['"]?\]\s*\{([^}]*)\}/;
+  const selector =
+    theme === 'dark' ? /:root,\s*\[data-theme=['"]?dark['"]?\]\s*\{([^}]*)\}/ : new RegExp(`(?:^|[\\s}])\\[data-theme=['"]?${theme}['"]?\\]\\s*\\{([^}]*)\\}`);
   const block = selector.exec(tokensCss)![1];
   const values = new Map([...block.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+)/g)].map((m) => [m[1], m[2].trim()]));
   return TOKEN_NAMES.map((name) => `${name}:${values.get(name) ?? ''}`).join(';');
@@ -50,13 +52,17 @@ export function serializeSvg(live: SVGSVGElement, scene: Scene, tokens = resolve
   const ns = 'http://www.w3.org/2000/svg';
   const style = document.createElementNS(ns, 'style');
   style.textContent = diagramCss;
-  const bg = document.createElementNS(ns, 'rect');
-  bg.setAttribute('x', String(-pad));
-  bg.setAttribute('y', String(-pad));
-  bg.setAttribute('width', String(w));
-  bg.setAttribute('height', String(h));
-  bg.setAttribute('fill', 'var(--bg)');
-  svg.insertBefore(bg, svg.firstChild);
+  // The print theme exports without a backdrop, so the picture sits on any page.
+  const backdrop = /(?:^|;)--export-bg:([^;]*)/.exec(tokens)?.[1].trim();
+  if (backdrop !== 'none' && backdrop !== 'transparent') {
+    const bg = document.createElementNS(ns, 'rect');
+    bg.setAttribute('x', String(-pad));
+    bg.setAttribute('y', String(-pad));
+    bg.setAttribute('width', String(w));
+    bg.setAttribute('height', String(h));
+    bg.setAttribute('fill', 'var(--export-bg)');
+    svg.insertBefore(bg, svg.firstChild);
+  }
   svg.insertBefore(style, svg.firstChild);
   if (scene.title) {
     const title = document.createElementNS(ns, 'title');

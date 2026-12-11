@@ -3,6 +3,7 @@ import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { Direction } from '../ir/types';
 import { DIRECTIONS } from '../layout/settings';
+import { isTheme } from '../viewer/theme';
 import { MermaidParseError, type Theme, bakeStyles, embedFonts, render, svgToPng } from './index';
 import { type Input, UsageError, expandInputs, formatFor, planOutputs } from './outputs';
 
@@ -16,7 +17,7 @@ Options:
   -o, --out <file|->     Output file (single input). Its extension picks the format; - is stdout.
   -d, --out-dir <dir>    Write every output here, mirroring each input's path below its glob.
   -f, --format <fmt>     html (default), svg or png, when -o doesn't name one.
-  -t, --theme <theme>    dark (default) or light.
+  -t, --theme <theme>    dark (default), light, or print (white; SVG/PNG without a backdrop).
       --direction <dir>  Override the diagram direction: LR, RL, TB (or TD) or BT.
       --scale <n>        PNG pixel ratio (default 2, like the app's export).
       --inline-styles    SVG with styles and palette as plain attributes, for tools
@@ -68,7 +69,7 @@ export async function main(argv: string[]): Promise<number> {
   const opts = { out: values.out, outDir: values['out-dir'], format: values.format };
   try {
     if (!positionals.length) throw new UsageError('No input files');
-    if (theme !== 'dark' && theme !== 'light') throw new UsageError(`Unknown theme "${values.theme}"; use dark or light`);
+    if (!isTheme(theme)) throw new UsageError(`Unknown theme "${values.theme}"; use dark, light or print`);
     if (direction && !DIRECTIONS.includes(direction)) throw new UsageError(`Unknown direction "${values.direction}"; use ${DIRECTIONS.join(', ')}`);
     if (!(scale > 0 && scale <= 16)) throw new UsageError(`Bad --scale "${values.scale}"; use a number from 0 to 16`);
     if (opts.out && opts.outDir) throw new UsageError('Use either -o or --out-dir, not both');

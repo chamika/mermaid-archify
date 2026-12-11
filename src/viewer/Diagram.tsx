@@ -318,9 +318,11 @@ function CompartmentText({ n }: { n: SceneNode }) {
   );
 }
 
-function Shape({ n }: { n: SceneNode }) {
+function Shape({ n, kind }: { n: SceneNode; kind: Scene['kind'] }) {
   const { x, y, w, h } = n;
-  const st = { stroke: `var(--u-stroke, ${n.accent ? `var(--${n.accent}-stroke)` : stroke(n.type)})`, fill: `var(--u-fill, ${fill(n.type)})` };
+  // A sequence participant's hue fills its box too; elsewhere a tint stays on the outline, so a node does not melt into its tinted group.
+  const body = n.accent && kind === 'sequence' ? fill(n.accent) : fill(n.type);
+  const st = { stroke: `var(--u-stroke, ${n.accent ? `var(--${n.accent}-stroke)` : stroke(n.type)})`, fill: `var(--u-fill, ${body})` };
   const cx = x + w / 2;
   const cy = y + h / 2;
   switch (n.shape) {
@@ -472,7 +474,7 @@ function NodeViewImpl({ n, kind, cls, h, tabbable = true }: { n: SceneNode; kind
       onPointerDown={h.onNodePointerDown && ((e) => h.onNodePointerDown!(n.id, e as unknown as PointerEvent))}
       onDblClick={h.onNodeDoubleClick && (() => h.onNodeDoubleClick!(n.id))}
     >
-      <Shape n={n} />
+      <Shape n={n} kind={kind} />
       {n.shape === 'compartment' ? <CompartmentText n={n} /> : n.lines.length > 0 && <Label n={n} withCaption={withCaption} />}
       {n.tooltip ? <title>{n.tooltip}</title> : n.shape === 'end' || n.shape === 'start' ? <title>{n.shape}</title> : null}
     </g>
