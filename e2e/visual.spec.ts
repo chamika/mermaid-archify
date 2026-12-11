@@ -4,7 +4,7 @@ import { source, urlFor } from './corpus';
 
 /**
  * Pixel baselines for a curated, diverse set: the app samples plus the most
- * demanding corpus diagrams, in both themes. Baselines are per-platform
+ * demanding corpus diagrams, in the dark and light themes (print on a subset). Baselines are per-platform
  * (fonts rasterize differently); refresh with `npm run e2e -- --update-snapshots`
  * and review the diffs before committing.
  */
@@ -47,8 +47,11 @@ const CURATED: [string, string][] = [
   ).map((name): [string, string] => [name.replace('/', '__'), source(name)]),
 ];
 
-for (const theme of ['dark', 'light'] as const) {
-  for (const [name, src] of CURATED) {
+/** The print theme, on a few diagrams that between them use every palette. */
+const PRINT = new Set(['sample-flowchart', 'sample-sequence', 'sample-er', 'process-regions', 'mermaid-docs__architecture-004', 'mermaid-docs__flowchart-103', 'mermaid-demos__sequence-001']);
+
+for (const theme of ['dark', 'light', 'print'] as const) {
+  for (const [name, src] of CURATED.filter(([n]) => theme !== 'print' || PRINT.has(n))) {
     test(`${name} (${theme})`, async ({ page }) => {
       await page.addInitScript((t) => localStorage.setItem('mermaid-archify:theme', t), theme);
       await page.emulateMedia({ reducedMotion: 'reduce' });

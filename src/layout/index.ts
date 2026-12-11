@@ -9,7 +9,7 @@ import { type LayoutSettings, normalize } from './settings';
 export type { ElkLike, LayoutSettings };
 export { applyPalette, applyPins };
 
-/** Sequence diagrams have their own layout and ignore `settings` (a palette has nothing to colour there). */
+/** Sequence diagrams have their own layout and take only `settings.palette` (participant hues) from `settings`. */
 export async function layout(ir: DiagramIR, elk: ElkLike, raw: LayoutSettings = {}): Promise<Scene> {
   // Callers pass library options and UI state as well as front-matter: all get the same clamping.
   const settings = normalize(raw as Record<string, unknown>);

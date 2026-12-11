@@ -2,9 +2,9 @@ import { render } from 'preact';
 import { imageExports } from '../export/actions';
 import { normalizeScene } from '../scene/normalize';
 import type { Scene } from '../scene/types';
+import { type Theme, isTheme } from '../viewer/theme';
 import { VIEWER_CSS, Viewer } from '../viewer/Viewer';
 
-type Theme = 'light' | 'dark';
 
 const TAG = 'mermaid-archify';
 
@@ -100,7 +100,7 @@ const Base = (typeof HTMLElement === 'undefined' ? class {} : HTMLElement) as ty
  * written by the Markdown plugins, `src="diagram.mmd"`, or Mermaid source as
  * the element's text (or in a child `<script type="text/mermaid">`). Only Mermaid source loads Mermaid + ELK, on demand.
  *
- * Attributes: `theme` (`auto` | `light` | `dark`), `height` (CSS length,
+ * Attributes: `theme` (`auto` | `light` | `dark` | `print`), `height` (CSS length,
  * number = px), `controls` (`false` hides toolbar, legend and minimap).
  */
 export class MermaidArchifyElement extends Base {
@@ -182,7 +182,7 @@ export class MermaidArchifyElement extends Base {
 
   get theme(): Theme {
     const attr = this.getAttribute('theme');
-    return this.#userTheme ?? (attr === 'light' || attr === 'dark' ? attr : hostTheme());
+    return this.#userTheme ?? (isTheme(attr) ? attr : hostTheme());
   }
 
   /** The `theme` attribute, as a property (frameworks set properties when one exists). */

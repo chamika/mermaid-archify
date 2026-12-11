@@ -26,7 +26,7 @@ const SAMPLES = [
   'e2e/fixtures/styled-flowchart.mmd', // author styles (custom properties in style attributes)
 ];
 
-async function appExport(page: Page, file: string, theme: 'dark' | 'light', item: RegExp): Promise<string> {
+async function appExport(page: Page, file: string, theme: 'dark' | 'light' | 'print', item: RegExp): Promise<string> {
   await page.addInitScript((t) => localStorage.setItem('mermaid-archify:theme', t), theme);
   await page.goto(urlFor(readFileSync(file, 'utf8')));
   await expect(page.locator('.ma-svg')).toBeVisible({ timeout: 20_000 });
@@ -84,6 +84,20 @@ test('light-theme SVG matches the app', async ({ page }) => {
   expect(await canonicalSvg(page, out.stdout)).toEqual(await canonicalSvg(page, app));
 });
 
+// The OS preference must not leak into a chosen print theme (the `prefers-color-scheme: light` block).
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`print-theme SVG matches the app and has no backdrop (OS ${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    const file = 'test/corpus/mermaid-docs/sequence-001.mmd';
+    const app = await appExport(page, file, 'print', /SVG \(current theme\)/);
+    const out = cli(file, '--theme', 'print', '-f', 'svg', '-o', '-');
+    expect(out.status).toBe(0);
+    expect(out.stdout).toContain('--export-bg:none');
+    expect(app).not.toContain('var(--export-bg)');
+    expect(await canonicalSvg(page, out.stdout)).toEqual(await canonicalSvg(page, app));
+  });
+}
+
 test('batch: a glob renders into --out-dir, and invalid diagrams fail with file:line', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ma-cli-'));
   const out = cli('test/corpus/mermaid-demos/*.mmd', '--out-dir', dir, '-f', 'svg', '-q');
@@ -120,6 +134,9 @@ test('usage errors exit 2', () => {
   expect(pdf.stderr).toContain('use .html, .svg or .png');
   expect(cli('test/corpus/mermaid-demos/flowchart-001.mmd', '-f', 'png', '--scale', '0').status).toBe(2);
   expect(cli('test/corpus/mermaid-demos/*.mmd', '-o', 'x.html').status).toBe(2);
+  const theme = cli('test/corpus/mermaid-demos/flowchart-001.mmd', '--theme', 'sepia', '-o', '-');
+  expect(theme.status).toBe(2);
+  expect(theme.stderr).toContain('use dark, light or print');
 });
 
 /**

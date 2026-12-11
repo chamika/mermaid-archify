@@ -18,15 +18,20 @@ type Region = keyof typeof REGIONS;
 /** Shapes drawn in fixed ink (markers, labels, notes) that a tint would not show on. */
 const UNTINTED = new Set(['start', 'end', 'junction', 'fork', 'text', 'note']);
 
+/** What a palette resolves to: the user's choices, plus `participants`, which only `auto` picks. */
+export type ResolvedPalette = Exclude<Palette, 'auto'> | 'participants';
+
 /**
  * `auto` colours only diagrams where no node carries a component type: type
  * colours already mean something, and a second set of hues on top would
- * compete with them. With subgraphs it colours by group; a flowchart without
- * any gets its loops, decisions and failure paths tinted instead.
+ * compete with them. A sequence diagram gives each participant its own hue;
+ * with subgraphs it colours by group; a flowchart without any gets its loops,
+ * decisions and failure paths tinted instead.
  */
-export function resolvePalette(scene: Scene, palette: Palette = 'auto'): Exclude<Palette, 'auto'> {
+export function resolvePalette(scene: Scene, palette: Palette = 'auto'): ResolvedPalette {
   if (palette !== 'auto') return palette;
-  if (scene.seq || !scene.nodes.every((n) => n.type === 'plain')) return 'mono';
+  if (!scene.nodes.every((n) => n.type === 'plain')) return 'mono';
+  if (scene.seq) return 'participants';
   if (scene.groups.length) return 'groups';
   return scene.kind === 'flowchart' ? 'regions' : 'mono';
 }
@@ -39,6 +44,7 @@ export function applyPalette(scene: Scene, palette?: Palette): Scene {
   const mode = resolvePalette(scene, palette);
   if (mode === 'mono') return scene;
   if (mode === 'regions') return paintRegions(scene);
+  if (mode === 'participants') return paintParticipants(scene);
 
   if (mode === 'depth') {
     for (const g of scene.groups) g.accent = `depth-${Math.min(g.depth + 1, DEPTHS)}`;
@@ -61,6 +67,20 @@ export function applyPalette(scene: Scene, palette?: Palette): Scene {
   for (const g of scene.groups) paint(g, g.id);
   for (const n of scene.nodes) if (n.type === 'plain' && !UNTINTED.has(n.shape)) paint(n, n.id);
   for (const e of scene.edges) paint(e, e.from);
+  return scene;
+}
+
+/**
+ * Sequence diagrams: each participant a hue of its own, in header order, on its
+ * header and footer boxes. Lifelines and messages stay neutral, as in Mermaid;
+ * author-styled participants keep their own look.
+ */
+function paintParticipants(scene: Scene): Scene {
+  const tone = new Map(scene.nodes.filter((n) => !n.style).map((n, i) => [n.id, `tone-${i % TONES}`]));
+  for (const n of [...scene.nodes, ...(scene.seq?.footers ?? [])]) {
+    const t = tone.get(n.id);
+    if (t) n.accent = t;
+  }
   return scene;
 }
 

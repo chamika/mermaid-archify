@@ -76,6 +76,23 @@ describe('render()', () => {
     expect(html).toContain('data-theme="light"');
   });
 
+  test('print theme: white palette, and an SVG with no backdrop', async () => {
+    const backdrop = (svg: string) => /<rect[^>]*fill="var\(--export-bg\)"/.test(svg);
+    const { svg, html } = await render(flow, { theme: 'print' });
+    expect(svg).toContain('--bg:#ffffff');
+    expect(svg).toContain('--export-bg:none');
+    expect(backdrop(svg)).toBe(false);
+    expect(html).toContain('data-theme="print"');
+    for (const theme of ['dark', 'light'] as const) expect(backdrop((await render(flow, { theme })).svg)).toBe(true);
+  });
+
+  test('print PNG is transparent around the diagram', async () => {
+    const { svg } = await render(flow, { theme: 'print' });
+    const { Resvg } = await import('@resvg/resvg-js');
+    const pixels = new Resvg(bakeStyles(svg)).render().pixels;
+    expect(pixels[3]).toBe(0); // top-left corner's alpha
+  });
+
   test('front-matter layout settings apply, and options override them', async () => {
     const withFm = await render(`---\nconfig:\n  archify:\n    direction: TB\n---\n${flow}`);
     const withOpt = await render(flow, { layout: { direction: 'TB' } });

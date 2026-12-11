@@ -2,6 +2,7 @@ import { render } from 'preact';
 import { imageExports } from '../export/actions';
 import { normalizeScene } from '../scene/normalize';
 import type { Scene } from '../scene/types';
+import { isTheme } from './theme';
 import { Viewer } from './Viewer';
 
 /** Entry for exported HTML files: reads the embedded Scene and mounts the viewer. */
@@ -18,7 +19,7 @@ const params = new URLSearchParams(location.hash.slice(1));
 
 try {
   const saved = localStorage.getItem('mermaid-archify:theme');
-  if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+  if (isTheme(saved)) document.documentElement.dataset.theme = saved;
 } catch {
   /* storage unavailable */
 }

@@ -10,6 +10,7 @@ import type { DiagramIR } from '../ir/types';
 import { MermaidParseError, parseMermaid } from '../parse';
 import { SAMPLES } from '../samples';
 import type { Scene } from '../scene/types';
+import { isTheme } from '../viewer/theme';
 import { type ExportAction, Viewer } from '../viewer/Viewer';
 import { Editor } from './Editor';
 import { LayoutControls } from './LayoutControls';
@@ -142,7 +143,8 @@ export function App() {
         label: 'Interactive HTML',
         run: async ({ scene: s }) => {
           const { default: viewerJs } = await import('virtual:viewer-bundle');
-          const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+          const set = document.documentElement.dataset.theme;
+          const theme = isTheme(set) ? set : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
           download(buildStandaloneHtml(s, source, viewerJs, theme), `${slug(s.title, s.kind)}.html`, 'text/html');
         },
       },

@@ -37,6 +37,20 @@ describe('<mermaid-archify>', () => {
     host.remove();
   });
 
+  test('theme="print" pins the print palette; its toggle cycles back to dark', () => {
+    const el = document.createElement('mermaid-archify') as HTMLElement & { scene: unknown; theme: string };
+    el.setAttribute('theme', 'print');
+    const done = mount(el);
+    el.scene = scene;
+    const themeOf = () => el.shadowRoot!.querySelector<HTMLElement>('.ma-embed')!.dataset.theme;
+    expect(el.theme).toBe('print');
+    expect(themeOf()).toBe('print');
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.ma-btn[aria-label="Toggle theme"]')!.click();
+    expect(themeOf()).toBe('dark');
+    expect(el.getAttribute('theme')).toBe('print'); // the user's choice does not rewrite the attribute
+    done();
+  });
+
   test('a Scene property renders; a bad one shows why', () => {
     const el = document.createElement('mermaid-archify') as HTMLElement & { scene: unknown };
     const done = mount(el);

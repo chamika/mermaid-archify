@@ -8,6 +8,7 @@ import type { Scene, SceneNode } from '../scene/types';
 import { Diagram, type Highlight, pathD } from './Diagram';
 import { type Lit, adjacency, neighbourhood, relationPhrase, route, search } from './graph';
 import { Icon, STATE_TONE_LABEL, TYPE_ICON, TYPE_LABEL, UI_ICON } from './icons';
+import { THEME_LABEL, type Theme, isTheme, nextTheme } from './theme';
 import { usePanZoom } from './usePanZoom';
 import diagramCss from './diagram.css?inline';
 import tokensCss from './tokens.css?inline';
@@ -56,7 +57,9 @@ export interface ViewerProps {
   controls?: boolean;
 }
 
-type Theme = 'light' | 'dark';
+
+/** The toolbar shows the theme in effect. */
+const THEME_ICON: Record<Theme, string> = { dark: UI_ICON.moon, light: UI_ICON.sun, print: UI_ICON.printer };
 
 /** Everything the viewer needs to look right; the element puts it in its shadow root. */
 export const VIEWER_CSS = tokensCss + diagramCss + viewerCss;
@@ -81,7 +84,7 @@ function injectCss() {
 
 function currentTheme(): Theme {
   const set = document.documentElement.dataset.theme;
-  if (set === 'light' || set === 'dark') return set;
+  if (isTheme(set)) return set;
   return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
 }
 
@@ -431,7 +434,7 @@ export function Viewer({
   );
 
   const toggleTheme = () => {
-    const next: Theme = theme === 'dark' ? 'light' : 'dark';
+    const next = nextTheme(theme);
     if (themeProp) return onThemeChange?.(next);
     document.documentElement.dataset.theme = next;
     try {
@@ -634,8 +637,13 @@ export function Viewer({
         <button class="ma-btn" title="Minimap" aria-label="Toggle minimap" aria-pressed={showMap} onClick={() => setShowMap((v) => !v)}>
           <Icon d={UI_ICON.map} />
         </button>
-        <button class="ma-btn" title="Toggle theme" aria-label="Toggle theme" onClick={toggleTheme}>
-          <Icon d={theme === 'dark' ? UI_ICON.sun : UI_ICON.moon} />
+        <button
+          class="ma-btn"
+          title={`Theme: ${THEME_LABEL[theme]} (click for ${THEME_LABEL[nextTheme(theme)]})`}
+          aria-label="Toggle theme"
+          onClick={toggleTheme}
+        >
+          <Icon d={THEME_ICON[theme]} />
         </button>
         {arrange && (
           <button

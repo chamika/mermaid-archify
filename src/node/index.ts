@@ -8,6 +8,7 @@ import { type LayoutSettings, readLayoutSettings } from '../layout/settings';
 import { MermaidParseError, parseMermaid } from '../parse';
 import type { Scene } from '../scene/types';
 import { Diagram } from '../viewer/Diagram';
+import type { Theme } from '../viewer/theme';
 import { withDom } from './dom';
 
 export { MermaidParseError };
@@ -15,10 +16,10 @@ export { embedFonts } from '../export/fonts';
 export { bakeStyles, svgToPng } from './png';
 export type { LayoutSettings, Scene };
 
-export type Theme = 'light' | 'dark';
+export type { Theme };
 
 export interface RenderOptions {
-  /** Palette baked into the SVG and the HTML's initial theme. Default `'dark'`, as in the app. */
+  /** Palette baked into the SVG and the HTML's initial theme. Default `'dark'`, as in the app. `'print'` is white, with no SVG backdrop. */
   theme?: Theme;
   /** Overrides the layout settings in the source's front-matter (`config.archify`). */
   layout?: LayoutSettings;

@@ -13,7 +13,7 @@ export interface EmbedOptions {
   /** Code block languages to replace. Default `['mermaid', 'mermaid-archify']`. */
   languages?: string[];
   /** `theme` attribute. Default `'auto'`: follow the host page. */
-  theme?: 'auto' | 'light' | 'dark';
+  theme?: 'auto' | 'light' | 'dark' | 'print';
   /** `height` attribute (CSS length, or px). Default: the element's 480px. */
   height?: string | number;
   /** `false` hides the toolbar, legend and minimap. */
