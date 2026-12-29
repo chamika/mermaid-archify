@@ -108,6 +108,8 @@ export class MermaidArchifyElement extends Base {
 
   #mount?: HTMLDivElement;
   #scene?: Scene;
+  /** Shown instead of the diagram; kept, so that any later repaint (a theme change, a move) shows it again. */
+  #message?: { text: string; error: boolean };
   #userTheme?: Theme;
   #started = false;
   #load = 0;
@@ -173,11 +175,12 @@ export class MermaidArchifyElement extends Base {
     cancelVisible(this);
     try {
       this.#scene = scene === undefined ? undefined : normalizeScene(scene);
-      this.#paint();
+      this.#message = undefined;
     } catch (err) {
       this.#scene = undefined;
-      this.#paint((err as Error).message);
+      this.#message = { text: (err as Error).message, error: true };
     }
+    this.#paint();
   }
 
   get theme(): Theme {
@@ -203,7 +206,8 @@ export class MermaidArchifyElement extends Base {
     const done = (scene?: Scene, error?: string) => {
       if (load !== this.#load) return; // superseded by a newer load
       this.#scene = scene;
-      this.#paint(error);
+      this.#message = error === undefined ? undefined : { text: error, error: true };
+      this.#paint();
       if (scene) this.dispatchEvent(new CustomEvent('ma-ready', { detail: { scene } }));
       else this.dispatchEvent(new CustomEvent('ma-error', { detail: { message: error } }));
     };
@@ -217,7 +221,9 @@ export class MermaidArchifyElement extends Base {
       const src = this.getAttribute('src');
       const source = typeof json === 'string' ? json : src ? await fetchText(src) : sourceText(this);
       if (!source.trim()) return done(undefined, 'No diagram: set scene, src, or put Mermaid source inside the element.');
-      this.#paint(undefined, 'Rendering…');
+      if (load !== this.#load) return; // superseded while fetching
+      this.#message = { text: 'Rendering…', error: false };
+      this.#paint();
       const { renderScene } = await import('./render');
       done(await renderScene(source));
     } catch (err) {
@@ -227,14 +233,15 @@ export class MermaidArchifyElement extends Base {
     }
   }
 
-  #paint(error?: string, pending?: string) {
+  #paint() {
     const mount = this.#mount;
-    if (!mount) return;
+    // A load may end after the element left the page; connecting it again paints the result.
+    if (!mount || !this.isConnected) return;
     const theme = this.theme;
     mount.dataset.theme = theme;
-    if (!this.#scene || error || pending) {
-      const msg = error ?? pending ?? '';
-      render(<div class={`ma-message${error ? ' error' : ''}`} role={error ? 'alert' : 'status'}>{msg}</div>, mount);
+    if (!this.#scene || this.#message) {
+      const { text = '', error = false } = this.#message ?? {};
+      render(<div class={`ma-message${error ? ' error' : ''}`} role={error ? 'alert' : 'status'}>{text}</div>, mount);
       return;
     }
     render(

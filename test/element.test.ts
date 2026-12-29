@@ -85,4 +85,36 @@ describe('<mermaid-archify>', () => {
     expect((await second).detail.scene.nodes).toHaveLength(2);
     done();
   });
+
+  test('an error stays through a theme change, new controls and a move', async () => {
+    const el = document.createElement('mermaid-archify') as HTMLElement & { scene: unknown };
+    const done = mount(el);
+    el.scene = { ...scene, version: 9 };
+    document.documentElement.classList.toggle('dark');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(message(el)).toMatch(/scene format 9/);
+    el.setAttribute('controls', 'false');
+    expect(message(el)).toMatch(/scene format 9/);
+    const other = document.createElement('div');
+    document.body.append(other);
+    other.append(el);
+    expect(message(el)).toMatch(/scene format 9/);
+    el.scene = scene; // and goes once there is a diagram
+    expect(message(el)).toBeUndefined();
+    done();
+    other.remove();
+    document.documentElement.classList.remove('dark');
+  });
+
+  test('a load that ends after the element left the page draws nothing until it is back', async () => {
+    const el = document.createElement('mermaid-archify');
+    el.setAttribute('scene', `data:application/json,${encodeURIComponent(JSON.stringify(scene))}`);
+    const ready = new Promise((resolve) => el.addEventListener('ma-ready', resolve, { once: true }));
+    mount(el)();
+    await ready;
+    expect(el.shadowRoot!.querySelectorAll('.ma-viewer')).toHaveLength(0);
+    const done = mount(el);
+    expect(el.shadowRoot!.querySelectorAll('.ma-node')).toHaveLength(1);
+    done();
+  });
 });
