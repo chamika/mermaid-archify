@@ -2,6 +2,7 @@ import { iconKeys, plainText } from '../icons/fa';
 import { classify, typed } from '../ir/classify';
 import { type IRStyle, mergeStyles, parseStyle, safeLink } from '../ir/style';
 import type { DiagramIR, Direction, EdgeStroke, IREdge, IRGroup, IRNode, NodeShape } from '../ir/types';
+import { own } from '../own';
 import { cleanLabel } from './text';
 
 /**
@@ -92,7 +93,7 @@ export function flowchartToIR(db: any): DiagramIR {
     nodes.push({
       id: v.id,
       label,
-      shape: SHAPE_MAP[hint] ?? 'rect',
+      shape: own(SHAPE_MAP, hint) ?? 'rect',
       // Icon names (fa-server, fa-database) are keyword evidence, like the label words.
       ...typed(classify({ label: [plainText(label), ...iconKeys(label).map((k) => k.split(':')[1])].join(' '), id: v.id, classes, shape: STORAGE_SHAPES.has(hint) ? 'cylinder' : hint })),
       parent: parentOf.get(v.id),

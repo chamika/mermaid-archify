@@ -1,4 +1,5 @@
 import { encodeIcons, stripIconTokens } from '../icons/fa';
+import { own } from '../own';
 
 /** Line-break placeholder that survives Mermaid's HTML sanitizer. */
 export const BR = '\u23CE';
@@ -30,7 +31,8 @@ const NAMED: Record<string, string> = {
 };
 
 function named(name: string): string {
-  if (NAMED[name]) return NAMED[name];
+  const known = own(NAMED, name);
+  if (known) return known;
   if (typeof document !== 'undefined') {
     const el = document.createElement('textarea');
     el.innerHTML = `&${name};`;

@@ -710,3 +710,15 @@ describe('angle brackets in labels', () => {
     expect(await label('sequenceDiagram\n  A->>B: a <!-- hidden --> b')).toBe('a  b');
   });
 });
+
+describe('names that every JavaScript object has', () => {
+  test.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])('%s is an ordinary class, icon, colour and entity', async (name) => {
+    const f = await parseMermaid(`flowchart LR\n  A["#${name};"]:::${name} --> B\n  style B fill:${name.toLowerCase()}`);
+    expect(f.nodes[0]).toMatchObject({ type: 'plain', label: `&${name};` });
+    expect(f.nodes[1].style).toBeUndefined();
+    const c = await parseMermaid(`classDiagram\n  class A:::${name}\n  A --> B`);
+    expect(c.nodes[0].type).toBe('plain');
+    const a = await parseMermaid(`architecture-beta\n  service a(${name})[Thing]`);
+    expect(a.nodes[0].type).toBe('plain');
+  });
+});
