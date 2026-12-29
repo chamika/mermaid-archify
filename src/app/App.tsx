@@ -127,6 +127,7 @@ export function App() {
 
   const copyShare = async () => {
     const url = shareUrl(source, focusRef.current);
+    if (!url) return flash('Too large for a link; export HTML or .mmd instead');
     history.replaceState(null, '', url);
     try {
       await navigator.clipboard.writeText(url);

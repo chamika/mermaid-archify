@@ -29,8 +29,8 @@ export interface ViewerProps {
   onEdgePin?: (id: string) => void;
   /** Elements to highlight from outside (the editor's cursor line); panned into view when off-screen. */
   linked?: Lit;
-  /** Builds the shareable link for a focused node. */
-  linkFor?: (id: string) => string;
+  /** Builds the shareable link for a focused node; undefined when the diagram is too large for one. */
+  linkFor?: (id: string) => string | undefined;
   exports?: ExportAction[];
   /** Extra toolbar content (app-specific buttons). */
   toolbarExtra?: ComponentChildren;
@@ -712,8 +712,10 @@ export function Viewer({
           onCopyLink={
             linkFor
               ? async () => {
+                  const url = linkFor(focus);
+                  if (!url) return flash('Too large for a link; export it instead');
                   try {
-                    await navigator.clipboard.writeText(linkFor(focus));
+                    await navigator.clipboard.writeText(url);
                     flash('Link copied');
                   } catch {
                     flash('Could not access the clipboard');

@@ -19,7 +19,7 @@ Findings are ranked by impact. Each fix is one commit on `feat/audit-fixes`, wit
 | 6 | High | Bug | PNG from the CLI draws Polish, Czech, Turkish… letters as empty boxes | Fixed |
 | 7 | Medium | Security | A malformed or hostile Scene can hang or crash the page that embeds it | Fixed |
 | 8 | Medium | Bug | A class or icon named `constructor` crashes rendering; `#constructor;` prints JavaScript source | Fixed |
-| 9 | Medium | Bug | Large diagrams get a share link that opens as nothing | Open |
+| 9 | Medium | Bug | Large diagrams get a share link that opens as nothing | Fixed |
 | 10 | Medium | Bug | `<mermaid-archify>` error messages vanish when the page's theme changes | Open |
 | 11 | Medium | Bug | A sequence diagram without participants has width `-Infinity` | Open |
 | 12 | Medium | Bug | markdown-it: a dead render worker stalls the build for 60 s per diagram | Open |

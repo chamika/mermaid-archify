@@ -169,6 +169,16 @@ test('a share link leaves the autosaved diagram alone until it is edited', async
   await expect(other.locator('.ma-node[data-id="S"]')).toContainText('edited', { timeout: 20_000 });
 });
 
+test('a diagram too large for a share link says so instead of copying a dead one', async ({ page }) => {
+  // Comments do not slow the layout down, and random text does not compress.
+  const noise = Array.from({ length: 700 }, () => `%% ${Array.from({ length: 6 }, () => Math.random().toString(36).slice(2)).join('')}`).join('\n');
+  await replaceSource(page, `flowchart LR\n  Big --> B\n${noise}`);
+  await expect(page.locator('.ma-node[data-id="Big"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Copy share link' }).click();
+  await expect(page.locator('.notice')).toHaveText(/Too large for a link/);
+  expect(new URL(page.url()).hash).not.toContain('src=');
+});
+
 test('pasting another share link into an open tab loads it', async ({ page }) => {
   await replaceSource(page, 'flowchart LR\n  P[Pasted] --> Q');
   await page.getByRole('button', { name: 'Copy share link' }).click();
