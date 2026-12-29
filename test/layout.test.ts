@@ -15,6 +15,15 @@ const scene = async (src: string, settings?: LayoutSettings) => layout(await par
 
 const checkInvariants = (s: Scene) => checkScene(s);
 
+test.each(['sequenceDiagram\n', 'sequenceDiagram\n  title Hi', 'sequenceDiagram\n  loop x\n  end', 'sequenceDiagram\n  box Team\n  end'])(
+  'a sequence diagram without participants is an empty canvas: %j',
+  async (src) => {
+    const s = await scene(src);
+    expect(s.nodes).toEqual([]);
+    checkInvariants(s);
+  },
+);
+
 describe('ELK layout', () => {
   test('flowchart sample', async () => {
     const s = await scene(sample('architecture-flowchart'));

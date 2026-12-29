@@ -15,6 +15,12 @@ const BOX_LABEL = 30;
 
 /** Deterministic sequence layout: participant columns, one row per event. */
 export function layoutSequence(ir: DiagramIR): Scene {
+  // Nobody to draw yet (`sequenceDiagram` just typed, or only an empty loop): an empty
+  // canvas, as every measure below is relative to a participant.
+  if (!ir.nodes.length) {
+    const seq = { lifelines: [], activations: [], notes: [], blocks: [], footers: [] };
+    return { version: 1, kind: 'sequence', title: ir.title, width: MARGIN * 2, height: MARGIN * 2, nodes: [], groups: [], edges: [], seq };
+  }
   const events = ir.events ?? [];
   const index = new Map(ir.nodes.map((n, i) => [n.id, i]));
   const headLines = ir.nodes.map((n) => wrap(n.label, 24));
