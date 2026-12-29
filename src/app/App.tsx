@@ -38,6 +38,8 @@ export function App() {
   const [linking, setLinking] = useState(loadLinking);
   const [cursorLine, setCursorLine] = useState<number>();
   const [reveal, setReveal] = useState<{ line: number }>();
+  /** The share link last opened, counted so that each one gets a viewer of its own. */
+  const [link, setLink] = useState({ n: 0, focus: initial.focus });
   const focusRef = useRef<string | undefined>(initial.focus);
   const run = useRef(0);
 
@@ -95,8 +97,13 @@ export function App() {
   // Pasting another share link into an open tab only changes the hash.
   useEffect(() => {
     const onHash = () => {
-      const { src } = readHash();
+      const { src, focus } = readHash();
       if (src === undefined) return;
+      focusRef.current = focus;
+      setLink(({ n }) => ({ n: n + 1, focus }));
+      // The cursor's line belongs to the old text; its highlight would replace the focus.
+      setCursorLine(undefined);
+      setReveal(undefined);
       linkSource.current = src;
       setSource(src);
     };
@@ -119,6 +126,10 @@ export function App() {
   const scene = pinned?.scene;
   /** The source `scene` was built from; lags `source` while an edit is being laid out. */
   const sceneSource = base && base.key === layoutKey ? source : undefined;
+
+  // A new link's focus applies once its own diagram is there, not to the one still showing.
+  const shownLink = useRef(link);
+  if (sceneSource !== undefined) shownLink.current = link;
 
   const flash = (msg: string) => {
     setNotice(msg);
@@ -332,8 +343,9 @@ export function App() {
           {scene ? (
             <ViewerBoundary scene={scene}>
               <Viewer
+                key={shownLink.current.n}
                 scene={scene}
-                initialFocus={initial.focus}
+                initialFocus={shownLink.current.focus}
                 onFocusChange={onFocusChange}
                 onEdgePin={revealDefinition}
                 linked={linkActive ? linked : undefined}

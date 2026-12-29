@@ -200,6 +200,25 @@ test('pasting another share link into an open tab loads it', async ({ page }) =>
   await expect(page.locator('.ma-node[data-id="P"]')).toBeVisible();
 });
 
+test('a share link pasted into an open tab brings its focus along', async ({ page }) => {
+  const open = (hash: string) => page.evaluate((h) => void (location.hash = h), hash);
+  const passport = page.locator('.ma-passport');
+  await replaceSource(page, 'flowchart LR\n  P[Pasted] --> Q[Other]');
+  await expect(page.locator('.ma-node[data-id="P"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Copy share link' }).click();
+  const hash = new URL(page.url()).hash;
+  await replaceSource(page, 'flowchart LR\n  else --> where');
+  await expect(page.locator('.ma-node[data-id="else"]')).toBeVisible();
+  await open(`${hash}&focus=Q`);
+  await expect(page.locator('.ma-node[data-id="Q"]')).toBeVisible();
+  await expect(passport).toContainText('Other');
+  // The same diagram with another focus, then with none.
+  await open(`${hash}&focus=P`);
+  await expect(passport).toContainText('Pasted');
+  await open(hash);
+  await expect(passport).toHaveCount(0);
+});
+
 test('a scene change under a pinned edge, or a bad icon name, does not take the app down', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('mermaid-archify:link', 'off'));
   await page.reload();
