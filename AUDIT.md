@@ -14,7 +14,7 @@ Findings are ranked by impact. Each fix is one commit on `feat/audit-fixes`, wit
 | 1 | High | Bug | A group sharing its id with a node, or groups nested in each other, exhaust memory or crash | Fixed |
 | 2 | High | Bug | CLI, library and Markdown plugins drop label text before the first tag, and `<=` | Fixed |
 | 3 | High | Bug | Sequence and state labels lose the text between `<` and `>` | Fixed |
-| 4 | High | Security | Vulnerable runtime dependencies: `dompurify`, `es-toolkit`, `ws` | Open |
+| 4 | High | Security | Vulnerable runtime dependencies: `dompurify`, `es-toolkit`, `ws` | Fixed |
 | 5 | High | Security | Critical advisory in the Vite dev server | Open |
 | 6 | High | Bug | PNG from the CLI draws Polish, Czech, Turkish… letters as empty boxes | Open |
 | 7 | Medium | Security | A malformed or hostile Scene can hang or crash the page that embeds it | Open |
@@ -57,7 +57,9 @@ too: `cleanLabel` removes anything between `<` and `>`, tag or not.
 **4. Runtime dependencies.** `npm audit --omit=dev`: three high. `dompurify` ≤ 3.4.18
 (template bypass) and `es-toolkit` < 1.53.1 (code injection through `template`) come with
 Mermaid, `ws` ≤ 8.22.2 (memory exhaustion) with happy-dom. No reachable path was found here
-(the template options are not used and no socket is opened), but the package ships them.
+(the template options are not used and no socket is opened). The lockfile decides what the
+site and the bundled element ship; projects that install the package resolve their own copies,
+and Mermaid's ranges already allow the fixed versions.
 
 **5. Vite 8.3.0–8.3.6.** Remote code execution through a dev server exposed to the network.
 `npm run dev` binds to localhost, so this needs `--host`.
