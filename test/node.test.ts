@@ -208,6 +208,10 @@ describe('CLI outputs', () => {
     expect(globBase('docs/**/*.mmd')).toBe('docs');
     expect(globBase('docs/a/*.mmd')).toBe('docs/a');
     expect(globBase('*.mmd')).toBe('.');
+    expect(globBase('/*.mmd')).toBe('/');
+    expect(globBase('/srv/*.mmd')).toBe('/srv');
+    expect(globBase('C:\\*.mmd')).toBe('C:/');
+    expect(globBase('C:\\docs\\*.mmd')).toBe('C:/docs');
   });
 
   test('output paths', () => {
@@ -215,6 +219,8 @@ describe('CLI outputs', () => {
     expect(outputPath(file, 'html', {})).toBe('docs/arch/api.html');
     expect(outputPath(file, 'svg', { outDir: 'build' })).toBe('build/arch/api.svg');
     expect(outputPath(file, 'svg', { out: 'x.svg' })).toBe('x.svg');
+    // A glob at the filesystem root stays inside --out-dir too.
+    expect(outputPath({ path: '/x.mmd', base: globBase('/*.mmd') }, 'svg', { outDir: 'build' })).toBe('build/x.svg');
     expect(outputPath({ path: '-', base: '.' }, 'html', {})).toBe('-');
     expect(outputPath({ path: '-', base: '.' }, 'svg', { outDir: 'build' })).toBe('build/diagram.svg');
   });

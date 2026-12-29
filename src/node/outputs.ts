@@ -21,7 +21,10 @@ const GLOB_CHARS = /[*?[\]{}]/;
 export function globBase(pattern: string): string {
   const parts = pattern.split(/[\\/]/);
   const i = parts.findIndex((p) => GLOB_CHARS.test(p));
-  return parts.slice(0, i < 0 ? parts.length - 1 : i).join('/') || '.';
+  const lead = parts.slice(0, i < 0 ? parts.length - 1 : i);
+  // `/*.mmd` and `C:\\*.mmd` start at a root, which is not the current directory.
+  if (lead.length === 1 && /^([A-Za-z]:)?$/.test(lead[0])) return `${lead[0]}/`;
+  return lead.join('/') || '.';
 }
 
 /** Files, quoted glob patterns (expanded here, sorted) and `-` for stdin. */

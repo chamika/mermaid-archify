@@ -31,7 +31,7 @@ Findings are ranked by impact. Each fix is one commit on `feat/audit-fixes`, wit
 | 18 | Low | Bug | A control character in a label makes the SVG invalid and PNG export fail | Fixed |
 | 19 | Low | Bug | `el.scene = …` set before the element's script loads is ignored | Fixed |
 | 20 | Low | Bug | Pasting a share link into an open tab ignores its `focus` | Fixed |
-| 21 | Low | Bug | CLI: a glob at the filesystem root writes outside `--out-dir` | Open |
+| 21 | Low | Bug | CLI: a glob at the filesystem root writes outside `--out-dir` | Fixed |
 | 22 | Low | Bug | An interrupted run leaves a truncated font that later runs load (source checkouts only) | Open |
 | 23 | Low | Dependencies | Development tools behind on minor releases | Open |
 | 24 | Low | Dependencies | `elkjs` 0.12.0 → 0.12.2 | Open |
