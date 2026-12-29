@@ -22,7 +22,7 @@ Findings are ranked by impact. Each fix is one commit on `feat/audit-fixes`, wit
 | 9 | Medium | Bug | Large diagrams get a share link that opens as nothing | Fixed |
 | 10 | Medium | Bug | `<mermaid-archify>` error messages vanish when the page's theme changes | Fixed |
 | 11 | Medium | Bug | A sequence diagram without participants has width `-Infinity` | Fixed |
-| 12 | Medium | Bug | markdown-it: a dead render worker stalls the build for 60 s per diagram | Open |
+| 12 | Medium | Bug | markdown-it: a dead render worker stalls the build for 60 s per diagram | Fixed |
 | 13 | Medium | Performance | Dragging a node re-clones the whole scene once per pin, every frame | Open |
 | 14 | Medium | Bug | One failed lazy download breaks rendering until the page is reloaded | Open |
 | 15 | Medium | CI | The deploy job fails on every Dependabot PR | Open |
