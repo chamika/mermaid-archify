@@ -25,7 +25,7 @@ Findings are ranked by impact. Each fix is one commit on `feat/audit-fixes`, wit
 | 12 | Medium | Bug | markdown-it: a dead render worker stalls the build for 60 s per diagram | Fixed |
 | 13 | Medium | Performance | Dragging a node on a large diagram with pins takes about 0.3 s a frame | Fixed |
 | 14 | Medium | Bug | One failed lazy download breaks rendering until the page is reloaded | Fixed |
-| 15 | Medium | CI | The deploy job fails on every Dependabot PR | Open |
+| 15 | Medium | CI | The deploy job fails on every Dependabot PR | Fixed |
 | 16 | Medium | Tests | `pages-cleanup.mjs`, which deletes deployments, has no tests | Open |
 | 17 | Medium | Tests | The ELK worker's timeout, abort and crash handling has no unit tests | Open |
 | 18 | Low | Bug | A control character in a label makes the SVG invalid and PNG export fail | Open |

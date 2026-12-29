@@ -50,8 +50,8 @@ jobs:
   # PR #n → https://pr-n.mermaid-archify.pages.dev (removed by pages-cleanup.yml on close).
   deploy:
     needs: test
-    # Fork PRs get no secrets.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    # Fork PRs and Dependabot's runs get no secrets.
+    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
