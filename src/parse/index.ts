@@ -10,7 +10,7 @@ import { erToIR } from './er';
 import { flowchartToIR } from './flowchart';
 import { sequenceToIR } from './sequence';
 import { stateToIR } from './state';
-import { prepareSource } from './text';
+import { dropInvisible, prepareSource } from './text';
 
 export class MermaidParseError extends Error {
   constructor(
@@ -44,7 +44,8 @@ function exclusive<T>(task: () => Promise<T>): Promise<T> {
   return run;
 }
 
-export async function parseMermaid(text: string): Promise<DiagramIR> {
+export async function parseMermaid(source: string): Promise<DiagramIR> {
+  const text = dropInvisible(source);
   if (!text.trim()) throw new MermaidParseError('The diagram is empty.');
   const mermaid = await loadMermaid();
   const prepared = prepareSource(text);

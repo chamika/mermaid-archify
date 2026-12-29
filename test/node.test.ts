@@ -42,6 +42,14 @@ describe('render()', () => {
     expect(svg).not.toMatch(/alert|onerror/);
   });
 
+  test('characters XML cannot hold are dropped, so the SVG stays valid', async () => {
+    const { scene, svg } = await render('---\ntitle: T\u0001\n---\nflowchart LR\n  A["a\u0008b\uD800 \u{1F600} #65535;#8;"] --> B\u000B');
+    expect(scene.title).toBe('T');
+    expect(scene.nodes.map((n) => n.label)).toEqual(['ab \u{1F600}', 'B']);
+    expect(svg).not.toMatch(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/);
+    await expect(svgToPng(svg)).resolves.toBeInstanceOf(Buffer);
+  });
+
   test('leaves no DOM behind for the rest of the process, even after overlapping renders', async () => {
     const browserish = () => typeof window !== 'undefined' || typeof document !== 'undefined';
     await render(flow);

@@ -5,6 +5,12 @@ import { own } from '../own';
 export const BR = '\u23CE';
 
 /**
+ * Drop characters XML cannot hold (control characters, unpaired surrogates, U+FFFE/F).
+ * They show nothing, but one in a label makes the whole SVG export invalid.
+ */
+export const dropInvisible = (text: string) => text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF\p{Cs}]/gu, '');
+
+/**
  * Prepare source for Mermaid without shifting line numbers: `<br>` becomes a
  * placeholder that survives sanitizing, and frontmatter and `%%` comment lines
  * become blank lines (Mermaid would otherwise delete them and misreport lines).
@@ -57,6 +63,7 @@ export function decodeMermaidEntities(s: string): string {
  */
 function codePoint(n: number): string {
   if (!Number.isInteger(n) || n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff)) return '�';
+  if ((n & 0xfffe) === 0xfffe) return ''; // not characters
   if ((n < 0x20 && n !== 0x0a && n !== 0x09) || (n >= 0x7f && n < 0xa0) || (n >= 0x202a && n <= 0x202e) || (n >= 0x2066 && n <= 0x2069)) return '';
   return String.fromCodePoint(n);
 }

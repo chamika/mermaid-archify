@@ -28,7 +28,7 @@ Findings are ranked by impact. Each fix is one commit on `feat/audit-fixes`, wit
 | 15 | Medium | CI | The deploy job fails on every Dependabot PR | Fixed |
 | 16 | Medium | Tests | `pages-cleanup.mjs`, which deletes deployments, has no tests | Fixed |
 | 17 | Medium | Bug | With several diagrams on a page, one layout timing out stalls the others; the code has no tests | Fixed |
-| 18 | Low | Bug | A control character in a label makes the SVG invalid and PNG export fail | Open |
+| 18 | Low | Bug | A control character in a label makes the SVG invalid and PNG export fail | Fixed |
 | 19 | Low | Bug | `el.scene = …` set before the element's script loads is ignored | Open |
 | 20 | Low | Bug | Pasting a share link into an open tab ignores its `focus` | Open |
 | 21 | Low | Bug | CLI: a glob at the filesystem root writes outside `--out-dir` | Open |
