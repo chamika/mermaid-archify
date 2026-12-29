@@ -15,7 +15,7 @@ Findings are ranked by impact. Each fix is one commit on `feat/audit-fixes`, wit
 | 2 | High | Bug | CLI, library and Markdown plugins drop label text before the first tag, and `<=` | Fixed |
 | 3 | High | Bug | Sequence and state labels lose the text between `<` and `>` | Fixed |
 | 4 | High | Security | Vulnerable runtime dependencies: `dompurify`, `es-toolkit`, `ws` | Fixed |
-| 5 | High | Security | Critical advisory in the Vite dev server | Open |
+| 5 | High | Security | Critical advisory in the Vite dev server | Fixed |
 | 6 | High | Bug | PNG from the CLI draws Polish, Czech, Turkish… letters as empty boxes | Open |
 | 7 | Medium | Security | A malformed or hostile Scene can hang or crash the page that embeds it | Open |
 | 8 | Medium | Bug | A class or icon named `constructor` crashes rendering; `#constructor;` prints JavaScript source | Open |
