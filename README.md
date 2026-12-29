@@ -159,7 +159,7 @@ Both use `scripts/pages-cleanup.mjs`. The repo secrets they need are
 Mermaid text ─parse─▶ DiagramIR ─layout─▶ Scene ─render─▶ Viewer
 ```
 
-- **Parse** (`src/parse/`): Mermaid's own parser (pinned `mermaid@12.0.0`);
+- **Parse** (`src/parse/`): Mermaid's own parser (pinned `mermaid@12.4.1`);
   each adapter reads the diagram's `db` into a syntax-neutral IR
   (Intermediate Representation).
 - **Classify** (`src/ir/classify.ts`): nodes get an Archify type:
