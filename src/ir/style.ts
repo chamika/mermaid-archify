@@ -1,3 +1,5 @@
+import { own } from '../own';
+
 /**
  * Author styles from Mermaid source (`style`, `classDef`, `linkStyle`) and
  * `click` links, reduced to a small, validated vocabulary. Nothing here is
@@ -53,7 +55,7 @@ const HEX = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 /** A colour we can emit verbatim: hex, a CSS named colour, or `transparent`; `rgb()`/`hsl()` become hex. */
 function authorColor(v: string): string | undefined {
   const c = v.trim().toLowerCase();
-  if (HEX.test(c) || NAMED[c] || c === 'transparent') return c;
+  if (HEX.test(c) || own(NAMED, c) || c === 'transparent') return c;
   return functionalColor(c);
 }
 
@@ -152,7 +154,7 @@ export function mergeStyles(...layers: (IRStyle | undefined)[]): IRStyle | undef
 /** [r, g, b, a] with channels 0–255 and alpha 0–1. */
 function rgba(c: string): [number, number, number, number] | undefined {
   const v = c.toLowerCase();
-  const hex = NAMED[v] ? `#${NAMED[v]}` : v;
+  const hex = own(NAMED, v) ? `#${NAMED[v]}` : v;
   if (!HEX.test(hex)) return undefined;
   let h = hex.slice(1);
   if (h.length <= 4) h = [...h].map((x) => x + x).join('');

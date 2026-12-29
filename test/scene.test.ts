@@ -56,4 +56,28 @@ describe('normalizeScene', () => {
     expect(host.querySelectorAll('.ma-node')).toHaveLength(2);
     render(null, host);
   });
+
+  test('groups inside each other are pulled apart, so walking up from a node ends', () => {
+    const group = (id: string, parent?: string) => ({ id, label: id, x: 0, y: 0, w: 400, h: 100, depth: 0, parent });
+    const raw = { ...base(), nodes: [{ ...node('a', 20), parent: 'g' }], edges: [], groups: [group('g', 'k'), group('k', 'g'), group('self', 'self'), group('fine', 'k')] };
+    const s = normalizeScene(raw);
+    expect(s.groups.map((g) => [g.id, g.parent])).toEqual([['g', undefined], ['k', 'g'], ['self', undefined], ['fine', 'k']]);
+    // The passport lists the node's groups: used to loop forever.
+    const host = document.createElement('div');
+    render(h(Viewer, { scene: s, initialFocus: 'a' }), host);
+    expect(host.querySelector('.ma-passport')).not.toBeNull();
+    render(null, host);
+  });
+
+  test.each([
+    ['not a list', 5],
+    ['no rows or columns', [{ title: 'members', cols: null, rows: null }]],
+    ['wrong types inside', [null, { title: 3, cols: [1], rows: [null, { cells: 'x' }, { cells: [{ a: 1 }, 'extra'] }] }]],
+  ])('malformed compartments render: %s', (_, compartments) => {
+    const host = document.createElement('div');
+    const raw = { ...base(), nodes: [{ ...node('a', 20), shape: 'compartment', compartments, annotation: {}, tooltip: [] }], edges: [] };
+    expect(() => render(h(Viewer, { scene: normalizeScene(raw) }), host)).not.toThrow();
+    expect(host.innerHTML).not.toMatch(/NaN|undefined|\[object/);
+    render(null, host);
+  });
 });

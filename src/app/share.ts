@@ -30,8 +30,11 @@ export function urlWithoutSource(): string {
   return `${location.pathname}${location.search}${rest ? `#${rest}` : ''}`;
 }
 
-export function shareUrl(source: string, focus?: string): string {
-  const params = new URLSearchParams({ src: compressToEncodedURIComponent(source) });
+/** The link to this source; undefined when it would be longer than `readHash` accepts. */
+export function shareUrl(source: string, focus?: string): string | undefined {
+  const packed = compressToEncodedURIComponent(source);
+  if (packed.length > MAX_PACKED || source.length > MAX_SOURCE) return undefined;
+  const params = new URLSearchParams({ src: packed });
   if (focus) params.set('focus', focus);
   return `${location.origin}${location.pathname}#${params}`;
 }

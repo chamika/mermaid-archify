@@ -1,7 +1,14 @@
 import { encodeIcons, stripIconTokens } from '../icons/fa';
+import { own } from '../own';
 
 /** Line-break placeholder that survives Mermaid's HTML sanitizer. */
 export const BR = '\u23CE';
+
+/**
+ * Drop characters XML cannot hold (control characters, unpaired surrogates, U+FFFE/F).
+ * They show nothing, but one in a label makes the whole SVG export invalid.
+ */
+export const dropInvisible = (text: string) => text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF\p{Cs}]/gu, '');
 
 /**
  * Prepare source for Mermaid without shifting line numbers: `<br>` becomes a
@@ -30,7 +37,8 @@ const NAMED: Record<string, string> = {
 };
 
 function named(name: string): string {
-  if (NAMED[name]) return NAMED[name];
+  const known = own(NAMED, name);
+  if (known) return known;
   if (typeof document !== 'undefined') {
     const el = document.createElement('textarea');
     el.innerHTML = `&${name};`;
@@ -55,6 +63,7 @@ export function decodeMermaidEntities(s: string): string {
  */
 function codePoint(n: number): string {
   if (!Number.isInteger(n) || n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff)) return '�';
+  if ((n & 0xfffe) === 0xfffe) return ''; // not characters
   if ((n < 0x20 && n !== 0x0a && n !== 0x09) || (n >= 0x7f && n < 0xa0) || (n >= 0x202a && n <= 0x202e) || (n >= 0x2066 && n <= 0x2069)) return '';
   return String.fromCodePoint(n);
 }

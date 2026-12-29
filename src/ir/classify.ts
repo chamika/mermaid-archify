@@ -1,3 +1,4 @@
+import { own } from '../own';
 import { type Certainty, type IRNode, SEMANTIC_TYPES, type SemanticType } from './types';
 
 /** Explicit class aliases users may write as `A:::db` or `class A queue`. */
@@ -69,15 +70,16 @@ export function classify({ label, id, classes = [], icon, shape }: ClassifyInput
   for (const c of classes) {
     const k = c.toLowerCase();
     if ((SEMANTIC_TYPES as readonly string[]).includes(k)) return { type: k as SemanticType, certainty: 'explicit' };
-    if (CLASS_ALIASES[k]) return { type: CLASS_ALIASES[k], certainty: 'explicit' };
+    const alias = own(CLASS_ALIASES, k);
+    if (alias) return { type: alias, certainty: 'explicit' };
   }
   if (icon) {
     const k = icon.toLowerCase().split(':').pop()!;
-    if (ICONS[k]) return { type: ICONS[k], certainty: 'explicit' };
-    const byIcon = byKeyword(k);
+    const byIcon = own(ICONS, k) ?? byKeyword(k);
     if (byIcon) return { type: byIcon, certainty: 'explicit' };
   }
-  if (shape && SHAPES[shape]) return { type: SHAPES[shape], certainty: 'explicit' };
+  const byShape = shape && own(SHAPES, shape);
+  if (byShape) return { type: byShape, certainty: 'explicit' };
   const guess = byKeyword(label) ?? byKeyword(id.replace(/[_-]+/g, ' '));
   return guess ? { type: guess, certainty: 'guess' } : { type: 'plain', certainty: 'none' };
 }

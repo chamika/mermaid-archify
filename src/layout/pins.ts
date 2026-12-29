@@ -41,7 +41,7 @@ export function applyPins(scene: Scene, pins: Pins | undefined, opts: PinOptions
   let cur = scene;
   for (const id of Object.keys(pins).sort()) {
     if (!cur.nodes.some((n) => n.id === id)) continue; // stale id: the source no longer has this node
-    const next: Scene = structuredClone(cur);
+    const next = draft(cur);
     if (tryPin(next, id, pins[id], opts)) {
       cur = next;
       applied.push(id);
@@ -49,6 +49,16 @@ export function applyPins(scene: Scene, pins: Pins | undefined, opts: PinOptions
   }
   if (applied.length) fitCanvas(cur);
   return { scene: cur, applied, ignored };
+}
+
+/**
+ * A copy to try one pin on. This runs once per pin on every frame of a drag, so only
+ * what a pin changes is copied: the boxes themselves. Routes, labels and end labels are
+ * shared with the original and must be replaced, never edited in place.
+ */
+function draft(s: Scene): Scene {
+  const copy = <T extends object>(list: T[]) => list.map((x) => ({ ...x }));
+  return { ...s, nodes: copy(s.nodes), groups: copy(s.groups), edges: copy(s.edges) };
 }
 
 function tryPin(s: Scene, id: string, [dx, dy]: [number, number], opts: PinOptions): boolean {
@@ -175,6 +185,8 @@ function segmentHits(a: Pt, b: Pt, box: Box): boolean {
   const inset = 1;
   const [x1, y1, x2, y2] = [box.x + inset, box.y + inset, box.x + box.w - inset, box.y + box.h - inset];
   if (x2 <= x1 || y2 <= y1) return false;
+  // Nearly every box is nowhere near the segment, and this runs for each candidate route and node.
+  if ((a.x < x1 && b.x < x1) || (a.x > x2 && b.x > x2) || (a.y < y1 && b.y < y1) || (a.y > y2 && b.y > y2)) return false;
   let t0 = 0;
   let t1 = 1;
   const dx = b.x - a.x;
@@ -273,8 +285,13 @@ function route(s: Scene, edges: SceneEdge[], opts: PinOptions) {
       for (const sb of ir?.toSide ? [ir.toSide] : SIDES)
         for (const shape of SHAPES) {
           const pts = orthogonal(port(a, sa), sa, port(b, sb), sb, shape);
+          // Cheapest part first: every part only adds, so a candidate already worse than the best is out.
+          let score = (pts.length - 2) * 24 + pathLength(pts);
+          if (score >= best.score) continue;
           const { along, across } = tangle(pts, others);
-          const score = crossings(pts, s.nodes, e.from, e.to) * 1e6 + along * 12 + across * 40 + (pts.length - 2) * 24 + pathLength(pts);
+          score += along * 12 + across * 40;
+          if (score >= best.score) continue;
+          score += crossings(pts, s.nodes, e.from, e.to) * 1e6;
           if (score < best.score) best = { e, a, b, sa, sb, shape, score };
         }
     return best;
@@ -371,16 +388,11 @@ function fitCanvas(s: Scene) {
   const sx = Math.max(0, MARGIN - minX);
   const sy = Math.max(0, MARGIN - minY);
   if (sx || sy) {
-    const move = (b: { x: number; y: number }) => {
+    for (const b of [...s.nodes, ...s.groups]) {
       b.x += sx;
       b.y += sy;
-    };
-    [...s.nodes, ...s.groups].forEach(move);
-    for (const e of s.edges) {
-      e.points.forEach(move);
-      if (e.labelBox) move(e.labelBox);
-      e.endLabels?.forEach(move);
     }
+    for (const e of s.edges) translateEdge(e, sx, sy);
   }
   s.width = Math.ceil(maxX + sx + MARGIN);
   s.height = Math.ceil(maxY + sy + MARGIN);

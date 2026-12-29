@@ -2,7 +2,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { MermaidParseError, render, svgToPng } from '../src/node';
 import { UsageError, expandInputs, formatFor, globBase, outputPath, planOutputs } from '../src/node/outputs';
 import { embedFonts } from '../src/export/fonts';
@@ -40,6 +40,14 @@ describe('render()', () => {
     const { scene, svg } = await render('flowchart LR\n  A["ok <script>alert(1)</script><img src=x onerror=alert(2)> end"]');
     expect(scene.nodes[0].label).toBe('ok  end');
     expect(svg).not.toMatch(/alert|onerror/);
+  });
+
+  test('characters XML cannot hold are dropped, so the SVG stays valid', async () => {
+    const { scene, svg } = await render('---\ntitle: T\u0001\n---\nflowchart LR\n  A["a\u0008b\uD800 \u{1F600} #65535;#8;"] --> B\u000B');
+    expect(scene.title).toBe('T');
+    expect(scene.nodes.map((n) => n.label)).toEqual(['ab \u{1F600}', 'B']);
+    expect(svg).not.toMatch(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/);
+    await expect(svgToPng(svg)).resolves.toBeInstanceOf(Buffer);
   });
 
   test('leaves no DOM behind for the rest of the process, even after overlapping renders', async () => {
@@ -171,6 +179,22 @@ describe('svgToPng()', () => {
     expect(BEYOND_BUNDLED.test('Café “naïve” – 5 €…')).toBe(false);
   });
 
+  test('fonts left in the temp directory by somebody else are not used', async () => {
+    const { svg } = await render('flowchart LR\n  A[Hello] --> B');
+    const expected = await svgToPng(svg);
+    const tmp = mkdtempSync(join(tmpdir(), 'ma-fonts-'));
+    mkdirSync(join(tmp, 'mermaid-archify-fonts'));
+    for (const face of FONT_FACES) writeFileSync(join(tmp, 'mermaid-archify-fonts', `jetbrains-mono-latin-${face}.ttf`), 'half a font');
+    vi.stubEnv('TMPDIR', tmp);
+    vi.resetModules();
+    try {
+      const fresh = await import('../src/node/png');
+      expect((await fresh.svgToPng(svg)).equals(expected)).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   test('renders a PNG at the requested scale', async () => {
     const { svg } = await render('flowchart LR\n  a --> b\n');
     const [w, h] = [/width="([\d.]+)"/.exec(svg)![1], /height="([\d.]+)"/.exec(svg)![1]].map(Number);
@@ -200,6 +224,10 @@ describe('CLI outputs', () => {
     expect(globBase('docs/**/*.mmd')).toBe('docs');
     expect(globBase('docs/a/*.mmd')).toBe('docs/a');
     expect(globBase('*.mmd')).toBe('.');
+    expect(globBase('/*.mmd')).toBe('/');
+    expect(globBase('/srv/*.mmd')).toBe('/srv');
+    expect(globBase('C:\\*.mmd')).toBe('C:/');
+    expect(globBase('C:\\docs\\*.mmd')).toBe('C:/docs');
   });
 
   test('output paths', () => {
@@ -207,6 +235,8 @@ describe('CLI outputs', () => {
     expect(outputPath(file, 'html', {})).toBe('docs/arch/api.html');
     expect(outputPath(file, 'svg', { outDir: 'build' })).toBe('build/arch/api.svg');
     expect(outputPath(file, 'svg', { out: 'x.svg' })).toBe('x.svg');
+    // A glob at the filesystem root stays inside --out-dir too.
+    expect(outputPath({ path: '/x.mmd', base: globBase('/*.mmd') }, 'svg', { outDir: 'build' })).toBe('build/x.svg');
     expect(outputPath({ path: '-', base: '.' }, 'html', {})).toBe('-');
     expect(outputPath({ path: '-', base: '.' }, 'svg', { outDir: 'build' })).toBe('build/diagram.svg');
   });

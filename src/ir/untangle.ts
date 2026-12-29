@@ -21,10 +21,13 @@ export function untangle(ir: DiagramIR): void {
     g.id = renamed.get(g.id)!;
   }
   if (renamed.size) for (const x of [...ir.nodes, ...ir.groups]) if (x.parent) x.parent = renamed.get(x.parent) ?? x.parent;
+  cutLoops(ir.groups);
+}
 
-  // Of groups inside each other, the first declared becomes the outer one.
-  const groups = new Map(ir.groups.map((g) => [g.id, g]));
-  for (const g of ir.groups) {
+/** Groups nest as a tree: of groups inside each other, the first declared becomes the outer one. */
+export function cutLoops(list: { id: string; parent?: string }[]): void {
+  const groups = new Map(list.map((g) => [g.id, g]));
+  for (const g of list) {
     const seen = new Set([g.id]);
     for (let at = g.parent; at; at = groups.get(at)?.parent) {
       if (at === g.id) {

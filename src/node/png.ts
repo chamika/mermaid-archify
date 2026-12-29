@@ -1,5 +1,5 @@
-import { existsSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { existsSync, rmSync } from 'node:fs';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -73,8 +73,9 @@ let fontFiles: Promise<string[]> | undefined;
 
 /**
  * JetBrains Mono as TrueType files resvg can load. The package ships them in
- * dist-node/fonts (scripts/lib-fonts.mjs); from source they are converted once
- * from @fontsource's WOFF files into a temp directory.
+ * dist-node/fonts (scripts/lib-fonts.mjs); from source they are converted once per
+ * process from @fontsource's WOFF files, into a temp directory of its own: a shared one
+ * could hold a half-written file, or one somebody else put there.
  */
 function jetBrainsMono(): Promise<string[]> {
   return (fontFiles ??= (async () => {
@@ -84,15 +85,13 @@ function jetBrainsMono(): Promise<string[]> {
       if (FONT_FACES.every((f) => existsSync(join(dir, name(f))))) return FONT_FACES.map((f) => join(dir, name(f)));
     }
     const require = createRequire(import.meta.url);
-    const dir = join(tmpdir(), 'mermaid-archify-fonts');
-    await mkdir(dir, { recursive: true });
+    const dir = await mkdtemp(join(tmpdir(), 'mermaid-archify-fonts-'));
+    process.once('exit', () => rmSync(dir, { recursive: true, force: true }));
     return Promise.all(
       FONT_FACES.map(async (face) => {
         const ttf = join(dir, name(face));
-        if (!existsSync(ttf)) {
-          const woff = require.resolve(`@fontsource/jetbrains-mono/files/jetbrains-mono-latin-${face}.woff`);
-          await writeFile(ttf, woffToSfnt(await readFile(woff)));
-        }
+        const woff = require.resolve(`@fontsource/jetbrains-mono/files/jetbrains-mono-latin-${face}.woff`);
+        await writeFile(ttf, woffToSfnt(await readFile(woff)));
         return ttf;
       }),
     );

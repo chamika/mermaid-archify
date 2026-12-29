@@ -169,6 +169,27 @@ test('a share link leaves the autosaved diagram alone until it is edited', async
   await expect(other.locator('.ma-node[data-id="S"]')).toContainText('edited', { timeout: 20_000 });
 });
 
+test('a failed download of the parser is retried on the next edit', async ({ page }) => {
+  let refused = 0;
+  await page.route(/mermaid[^/]*\.js/, (route) => (refused++ ? route.continue() : route.abort()));
+  await page.reload();
+  await expect(page.locator('.problem')).toBeVisible();
+  expect(refused).toBe(1);
+  await replaceSource(page, 'flowchart LR\n  Back --> Again');
+  await expect(page.locator('.ma-node[data-id="Back"]')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.problem')).toHaveCount(0);
+});
+
+test('a diagram too large for a share link says so instead of copying a dead one', async ({ page }) => {
+  // Comments do not slow the layout down, and random text does not compress.
+  const noise = Array.from({ length: 700 }, () => `%% ${Array.from({ length: 6 }, () => Math.random().toString(36).slice(2)).join('')}`).join('\n');
+  await replaceSource(page, `flowchart LR\n  Big --> B\n${noise}`);
+  await expect(page.locator('.ma-node[data-id="Big"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Copy share link' }).click();
+  await expect(page.locator('.notice')).toHaveText(/Too large for a link/);
+  expect(new URL(page.url()).hash).not.toContain('src=');
+});
+
 test('pasting another share link into an open tab loads it', async ({ page }) => {
   await replaceSource(page, 'flowchart LR\n  P[Pasted] --> Q');
   await page.getByRole('button', { name: 'Copy share link' }).click();
@@ -177,6 +198,25 @@ test('pasting another share link into an open tab loads it', async ({ page }) =>
   await expect(page.locator('.ma-node[data-id="other"]')).toBeVisible();
   await page.evaluate((h) => (location.hash = h), hash);
   await expect(page.locator('.ma-node[data-id="P"]')).toBeVisible();
+});
+
+test('a share link pasted into an open tab brings its focus along', async ({ page }) => {
+  const open = (hash: string) => page.evaluate((h) => void (location.hash = h), hash);
+  const passport = page.locator('.ma-passport');
+  await replaceSource(page, 'flowchart LR\n  P[Pasted] --> Q[Other]');
+  await expect(page.locator('.ma-node[data-id="P"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Copy share link' }).click();
+  const hash = new URL(page.url()).hash;
+  await replaceSource(page, 'flowchart LR\n  else --> where');
+  await expect(page.locator('.ma-node[data-id="else"]')).toBeVisible();
+  await open(`${hash}&focus=Q`);
+  await expect(page.locator('.ma-node[data-id="Q"]')).toBeVisible();
+  await expect(passport).toContainText('Other');
+  // The same diagram with another focus, then with none.
+  await open(`${hash}&focus=P`);
+  await expect(passport).toContainText('Pasted');
+  await open(hash);
+  await expect(passport).toHaveCount(0);
 });
 
 test('a scene change under a pinned edge, or a bad icon name, does not take the app down', async ({ page }) => {

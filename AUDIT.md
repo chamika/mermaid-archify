@@ -17,25 +17,26 @@ Findings are ranked by impact. Each fix is one commit on `feat/audit-fixes`, wit
 | 4 | High | Security | Vulnerable runtime dependencies: `dompurify`, `es-toolkit`, `ws` | Fixed |
 | 5 | High | Security | Critical advisory in the Vite dev server | Fixed |
 | 6 | High | Bug | PNG from the CLI draws Polish, Czech, Turkish… letters as empty boxes | Fixed |
-| 7 | Medium | Security | A malformed or hostile Scene can hang or crash the page that embeds it | Open |
-| 8 | Medium | Bug | A class or icon named `constructor` crashes rendering; `#constructor;` prints JavaScript source | Open |
-| 9 | Medium | Bug | Large diagrams get a share link that opens as nothing | Open |
-| 10 | Medium | Bug | `<mermaid-archify>` error messages vanish when the page's theme changes | Open |
-| 11 | Medium | Bug | A sequence diagram without participants has width `-Infinity` | Open |
-| 12 | Medium | Bug | markdown-it: a dead render worker stalls the build for 60 s per diagram | Open |
-| 13 | Medium | Performance | Dragging a node re-clones the whole scene once per pin, every frame | Open |
-| 14 | Medium | Bug | One failed lazy download breaks rendering until the page is reloaded | Open |
-| 15 | Medium | CI | The deploy job fails on every Dependabot PR | Open |
-| 16 | Medium | Tests | `pages-cleanup.mjs`, which deletes deployments, has no tests | Open |
-| 17 | Medium | Tests | The ELK worker's timeout, abort and crash handling has no unit tests | Open |
-| 18 | Low | Bug | A control character in a label makes the SVG invalid and PNG export fail | Open |
-| 19 | Low | Bug | `el.scene = …` set before the element's script loads is ignored | Open |
-| 20 | Low | Bug | Pasting a share link into an open tab ignores its `focus` | Open |
-| 21 | Low | Bug | CLI: a glob at the filesystem root writes outside `--out-dir` | Open |
-| 22 | Low | Bug | An interrupted run leaves a truncated font that later runs load (source checkouts only) | Open |
-| 23 | Low | Dependencies | Development tools behind on minor releases | Open |
-| 24 | Low | Dependencies | `elkjs` 0.12.0 → 0.12.2 | Open |
-| 25 | Low | Dependencies | `mermaid` 12.2.0 → 12.4.1; the README names the wrong pinned version | Open |
+| 7 | Medium | Security | A malformed or hostile Scene can hang or crash the page that embeds it | Fixed |
+| 8 | Medium | Bug | A class or icon named `constructor` crashes rendering; `#constructor;` prints JavaScript source | Fixed |
+| 9 | Medium | Bug | Large diagrams get a share link that opens as nothing | Fixed |
+| 10 | Medium | Bug | `<mermaid-archify>` error messages vanish when the page's theme changes | Fixed |
+| 11 | Medium | Bug | A sequence diagram without participants has width `-Infinity` | Fixed |
+| 12 | Medium | Bug | markdown-it: a dead render worker stalls the build for 60 s per diagram | Fixed |
+| 13 | Medium | Performance | Dragging a node on a large diagram with pins takes about 0.3 s a frame | Fixed |
+| 14 | Medium | Bug | One failed lazy download breaks rendering until the page is reloaded | Fixed |
+| 15 | Medium | CI | The deploy job fails on every Dependabot PR | Fixed |
+| 16 | Medium | Tests | `pages-cleanup.mjs`, which deletes deployments, has no tests | Fixed |
+| 17 | Medium | Bug | With several diagrams on a page, one layout timing out stalls the others; the code has no tests | Fixed |
+| 18 | Low | Bug | A control character in a label makes the SVG invalid and PNG export fail | Fixed |
+| 19 | Low | Bug | `el.scene = …` set before the element's script loads is ignored | Fixed |
+| 20 | Low | Bug | Pasting a share link into an open tab ignores its `focus` | Fixed |
+| 21 | Low | Bug | CLI: a glob at the filesystem root writes outside `--out-dir` | Fixed |
+| 22 | Low | Bug | An interrupted run leaves a truncated font that later runs load (source checkouts only) | Fixed |
+| 23 | Low | Dependencies | Development tools behind on minor releases | Fixed |
+| 24 | Low | Dependencies | `elkjs` 0.12.0 → 0.12.2 | Fixed |
+| 25 | Low | Dependencies | `mermaid` 12.2.0 → 12.4.1; the README names the wrong pinned version | Fixed |
+| 26 | Low | Docs | `docs/embedding.md` leaves out the `print` theme | Fixed |
 
 ### Details
 
@@ -87,13 +88,19 @@ attributes and console errors. A block without participants does it too.
 **12. Dead worker.** The code expects `worker.threadId` to turn `-1`, but that needs the event
 loop, which is blocked while waiting, so every failure takes the full timeout.
 
-**13. Pins.** 40 pins on a 480-edge diagram take about 330 ms per frame of a drag.
+**13. Pins.** Every pin is applied again on every frame of a drag: 40 pins on a 480-edge diagram
+take 290 ms. Most of it goes into testing each candidate route against each node, some into
+deep-copying the scene once per pin.
 
 **14. Lazy imports.** The promise for Mermaid and for the icon table is kept even when it
 rejects, so a brief network failure lasts until a reload. Found by reading.
 
 **15. Dependabot.** Its runs get no secrets, so `wrangler` has no API token (seen on PR #40).
 A permanently red check hides real failures.
+
+**17. Shared ELK worker.** Found while writing the missing tests. A layout that timed out ended
+the shared worker, and with it the other elements' layouts: they waited out their own 20 s,
+then ended the *new* worker as well.
 
 **22. Fonts.** Written straight to their final path in the temp folder, and any existing file
 is trusted.

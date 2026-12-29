@@ -1,6 +1,7 @@
 import type { DiagramIR } from '../ir/types';
 import { hasIcons, iconKeys, removeIcon } from '../icons/fa';
 import { resolveIcons } from '../icons/resolve';
+import { lazy } from '../lazy';
 import { settleTypes } from '../ir/classify';
 import { untangle } from '../ir/untangle';
 import { architectureToIR } from './architecture';
@@ -9,7 +10,7 @@ import { erToIR } from './er';
 import { flowchartToIR } from './flowchart';
 import { sequenceToIR } from './sequence';
 import { stateToIR } from './state';
-import { prepareSource } from './text';
+import { dropInvisible, prepareSource } from './text';
 
 export class MermaidParseError extends Error {
   constructor(
@@ -22,16 +23,11 @@ export class MermaidParseError extends Error {
   }
 }
 
-type MermaidModule = typeof import('mermaid')['default'];
-let mermaidPromise: Promise<MermaidModule> | undefined;
-
-function loadMermaid(): Promise<MermaidModule> {
-  mermaidPromise ??= import('mermaid').then(({ default: m }) => {
-    m.initialize({ startOnLoad: false, securityLevel: 'strict' });
-    return m;
-  });
-  return mermaidPromise;
-}
+const loadMermaid = lazy(async () => {
+  const { default: m } = await import('mermaid');
+  m.initialize({ startOnLoad: false, securityLevel: 'strict' });
+  return m;
+});
 
 const SUPPORTED = 'flowchart, graph, sequenceDiagram, stateDiagram-v2, erDiagram, classDiagram, architecture-beta';
 
@@ -48,7 +44,8 @@ function exclusive<T>(task: () => Promise<T>): Promise<T> {
   return run;
 }
 
-export async function parseMermaid(text: string): Promise<DiagramIR> {
+export async function parseMermaid(source: string): Promise<DiagramIR> {
+  const text = dropInvisible(source);
   if (!text.trim()) throw new MermaidParseError('The diagram is empty.');
   const mermaid = await loadMermaid();
   const prepared = prepareSource(text);

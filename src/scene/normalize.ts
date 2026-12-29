@@ -1,5 +1,6 @@
 import { type IRStyle, parseStyle } from '../ir/style';
-import { SEMANTIC_TYPES } from '../ir/types';
+import { type Compartment, SEMANTIC_TYPES } from '../ir/types';
+import { cutLoops } from '../ir/untangle';
 import type { Scene, SceneEdge, SceneGroup, SceneNode } from './types';
 
 /** The Scene format this viewer reads. */
@@ -13,6 +14,7 @@ const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
 const isBox = (v: Raw): boolean => isObject(v) && num(v.x) && num(v.y) && num(v.w) && num(v.h);
 const isPt = (v: Raw): boolean => isObject(v) && num(v.x) && num(v.y);
 const str = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback);
+const optStr = (v: unknown) => (typeof v === 'string' ? v : undefined);
 const list = (v: unknown): Raw[] => (Array.isArray(v) ? v : []);
 /** Palette tokens are `tone-3`, `depth-2`, `loop`…: a token prefix, never CSS. */
 const token = (v: unknown) => (typeof v === 'string' && /^[a-z]+(-\d+)?$/.test(v) ? v : undefined);
@@ -22,6 +24,18 @@ function style(v: unknown): IRStyle | undefined {
   if (!isObject(v)) return undefined;
   const css: Record<string, string> = { fill: 'fill', stroke: 'stroke', strokeWidth: 'stroke-width', dash: 'stroke-dasharray', color: 'color', fontWeight: 'font-weight', fontStyle: 'font-style' };
   return parseStyle(Object.entries(v).flatMap(([k, val]) => (css[k] && (typeof val === 'string' || num(val)) ? [`${css[k]}:${val}`] : [])));
+}
+
+/** Rows of text under a title; a row never has more cells than there are columns to put them in. */
+function compartment(c: Raw): Compartment {
+  const cols = list(c.cols).map((x) => str(x));
+  return {
+    title: str(c.title),
+    cols,
+    rows: list(c.rows)
+      .filter(isObject)
+      .map((r) => ({ cells: list(r.cells).slice(0, cols.length).map((x) => str(x)), style: r.style === 'italic' || r.style === 'underline' ? r.style : undefined })),
+  } as Compartment;
 }
 
 function node(n: Raw): SceneNode | undefined {
@@ -36,14 +50,18 @@ function node(n: Raw): SceneNode | undefined {
     shape: str(r.shape, 'rect'),
     style: style(r.style),
     accent: token(r.accent),
-    link: typeof r.link === 'string' ? r.link : undefined,
+    link: optStr(r.link),
+    parent: optStr(r.parent),
+    tooltip: optStr(r.tooltip),
+    annotation: optStr(r.annotation),
+    compartments: r.compartments === undefined ? undefined : list(r.compartments).filter(isObject).map(compartment),
   };
 }
 
 function group(g: Raw): SceneGroup | undefined {
   if (!isBox(g) || typeof (g as Raw).id !== 'string') return undefined;
   const r = g as Raw;
-  return { ...r, label: str(r.label), depth: num(r.depth) ? r.depth : 0, style: style(r.style), accent: token(r.accent) };
+  return { ...r, label: str(r.label), parent: optStr(r.parent), depth: num(r.depth) ? r.depth : 0, style: style(r.style), accent: token(r.accent) };
 }
 
 function edge(e: Raw, i: number): SceneEdge | undefined {
@@ -69,6 +87,7 @@ function edge(e: Raw, i: number): SceneEdge | undefined {
  * A Scene from outside this process (exported HTML, `scene-json`, a `scene` URL,
  * the element's `scene` property), made safe to render: missing arrays default
  * to empty, malformed nodes and edges are dropped, unknown types render plain,
+ * groups inside each other are pulled apart,
  * and author styles are validated again. A scene from a newer format is refused
  * with a message rather than drawn wrong.
  */
@@ -79,6 +98,7 @@ export function normalizeScene(raw: unknown): Scene {
     throw new Error(`This diagram uses scene format ${String(version)}; this viewer reads format ${SCENE_VERSION}. Update mermaid-archify.`);
   const nodes = list(raw.nodes).map(node).filter((n): n is SceneNode => !!n);
   const groups = list(raw.groups).map(group).filter((g): g is SceneGroup => !!g);
+  cutLoops(groups);
   const ids = new Set([...nodes, ...groups].map((b) => b.id));
   const edges = list(raw.edges)
     .map(edge)
