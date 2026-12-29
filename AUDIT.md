@@ -36,6 +36,7 @@ Findings are ranked by impact. Each fix is one commit on `feat/audit-fixes`, wit
 | 23 | Low | Dependencies | Development tools behind on minor releases | Fixed |
 | 24 | Low | Dependencies | `elkjs` 0.12.0 → 0.12.2 | Fixed |
 | 25 | Low | Dependencies | `mermaid` 12.2.0 → 12.4.1; the README names the wrong pinned version | Fixed |
+| 26 | Low | Docs | `docs/embedding.md` leaves out the `print` theme | Fixed |
 
 ### Details
 

@@ -43,7 +43,7 @@ during server-side rendering is harmless.
 | `scene` | URL of a Scene JSON file (what `render()` returns as `scene`). |
 | `src` | URL of a Mermaid file, rendered in the browser. |
 | `scene-json` | A Scene, inline. The Markdown plugins write this (or a child `<script type="application/json">`). |
-| `theme` | `auto` (default), `light` or `dark`. `auto` follows `<html data-theme>` (Docusaurus), then `<html class="dark">` (VitePress, Tailwind), then the OS setting, and updates live. |
+| `theme` | `auto` (default), `light`, `dark` or `print` (white, for paper). `auto` follows `<html data-theme>` (Docusaurus), then `<html class="dark">` (VitePress, Tailwind), then the OS setting, and updates live. |
 | `height` | CSS length; a bare number is pixels. Default `480px`. |
 | `controls` | `false` hides the toolbar, legend and minimap. |
 
