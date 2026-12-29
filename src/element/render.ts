@@ -2,6 +2,7 @@ import workerSource from 'elkjs/lib/elk-worker.min.js?raw';
 import { type ElkLike, layout } from '../layout';
 import { LayoutTimeoutError, workerElk } from '../layout/elk';
 import { readLayoutSettings } from '../layout/settings';
+import { lazy } from '../lazy';
 import { parseMermaid } from '../parse';
 import type { Scene } from '../scene/types';
 
@@ -19,7 +20,7 @@ let blobUrl: string | undefined;
 const inWorker = workerElk(() => new Worker((blobUrl ??= URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })))));
 /** Unknown until the first layout: does a worker start on this page? */
 let workers: boolean | undefined = typeof Worker === 'undefined' ? false : undefined;
-let inThread: Promise<ElkLike> | undefined;
+const inThread = lazy<ElkLike>(() => import('elkjs/lib/elk.bundled.js').then(({ default: ELK }) => new ELK()));
 
 export async function renderScene(source: string): Promise<Scene> {
   const ir = await parseMermaid(source);
@@ -34,6 +35,5 @@ export async function renderScene(source: string): Promise<Scene> {
       workers = false; // the worker never ran: fall back below
     }
   }
-  inThread ??= import('elkjs/lib/elk.bundled.js').then(({ default: ELK }) => new ELK());
-  return layout(ir, await inThread, settings);
+  return layout(ir, await inThread(), settings);
 }

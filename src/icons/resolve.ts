@@ -1,3 +1,4 @@
+import { lazy } from '../lazy';
 import { own } from '../own';
 import type { IconDef, IconSet } from './fa';
 
@@ -18,8 +19,7 @@ const SEARCH: Record<string, ('solid' | 'regular' | 'brands')[]> = {
 };
 const SHIM_STYLE: Record<string, 'solid' | 'regular' | 'brands'> = { fas: 'solid', far: 'regular', fab: 'brands' };
 
-let table: Promise<Table> | undefined;
-const loadTable = () => (table ??= import('virtual:fa-icons').then((m) => m.default as unknown as Table));
+const loadTable = lazy(() => import('virtual:fa-icons').then((m) => m.default as unknown as Table));
 
 function lookup(t: Table, style: string, name: string): IconDef | undefined {
   for (const s of own(SEARCH, style) ?? []) if (own(t[s], name)) return t[s][name];

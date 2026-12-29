@@ -169,6 +169,17 @@ test('a share link leaves the autosaved diagram alone until it is edited', async
   await expect(other.locator('.ma-node[data-id="S"]')).toContainText('edited', { timeout: 20_000 });
 });
 
+test('a failed download of the parser is retried on the next edit', async ({ page }) => {
+  let refused = 0;
+  await page.route(/mermaid[^/]*\.js/, (route) => (refused++ ? route.continue() : route.abort()));
+  await page.reload();
+  await expect(page.locator('.problem')).toBeVisible();
+  expect(refused).toBe(1);
+  await replaceSource(page, 'flowchart LR\n  Back --> Again');
+  await expect(page.locator('.ma-node[data-id="Back"]')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.problem')).toHaveCount(0);
+});
+
 test('a diagram too large for a share link says so instead of copying a dead one', async ({ page }) => {
   // Comments do not slow the layout down, and random text does not compress.
   const noise = Array.from({ length: 700 }, () => `%% ${Array.from({ length: 6 }, () => Math.random().toString(36).slice(2)).join('')}`).join('\n');

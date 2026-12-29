@@ -1,6 +1,7 @@
 import type { DiagramIR } from '../ir/types';
 import { hasIcons, iconKeys, removeIcon } from '../icons/fa';
 import { resolveIcons } from '../icons/resolve';
+import { lazy } from '../lazy';
 import { settleTypes } from '../ir/classify';
 import { untangle } from '../ir/untangle';
 import { architectureToIR } from './architecture';
@@ -22,16 +23,11 @@ export class MermaidParseError extends Error {
   }
 }
 
-type MermaidModule = typeof import('mermaid')['default'];
-let mermaidPromise: Promise<MermaidModule> | undefined;
-
-function loadMermaid(): Promise<MermaidModule> {
-  mermaidPromise ??= import('mermaid').then(({ default: m }) => {
-    m.initialize({ startOnLoad: false, securityLevel: 'strict' });
-    return m;
-  });
-  return mermaidPromise;
-}
+const loadMermaid = lazy(async () => {
+  const { default: m } = await import('mermaid');
+  m.initialize({ startOnLoad: false, securityLevel: 'strict' });
+  return m;
+});
 
 const SUPPORTED = 'flowchart, graph, sequenceDiagram, stateDiagram-v2, erDiagram, classDiagram, architecture-beta';
 
