@@ -1,4 +1,5 @@
 import { Window } from 'happy-dom';
+import { repairDom } from './happyDom';
 
 let win: Window | undefined;
 /** Globals installed for the renders in flight, removed when the last one ends. */
@@ -44,7 +45,10 @@ function leave() {
 }
 
 function install() {
-  win ??= new Window({ url: 'http://localhost/' });
+  if (!win) {
+    win = new Window({ url: 'http://localhost/' });
+    repairDom(win);
+  }
   const scope = win as unknown as Record<string, unknown>;
   const globals: Record<string, unknown> = {
     window: win,

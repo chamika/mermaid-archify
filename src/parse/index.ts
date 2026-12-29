@@ -2,6 +2,7 @@ import type { DiagramIR } from '../ir/types';
 import { hasIcons, iconKeys, removeIcon } from '../icons/fa';
 import { resolveIcons } from '../icons/resolve';
 import { settleTypes } from '../ir/classify';
+import { untangle } from '../ir/untangle';
 import { architectureToIR } from './architecture';
 import { classToIR } from './class';
 import { erToIR } from './er';
@@ -69,6 +70,7 @@ export async function parseMermaid(text: string): Promise<DiagramIR> {
       throw new MermaidParseError(`Could not read this diagram: ${e.message}`);
     }
   });
+  untangle(ir);
   if (ir.kind !== 'state') settleTypes(ir.nodes);
   await adapt(() => attachIcons(ir));
   ir.title ??= frontmatterTitle(text);
@@ -84,8 +86,8 @@ const MAX_SEARCHED_LINES = 400;
 const MAX_SEARCH_MS = 100;
 
 /**
- * Some failures carry no position: a crash inside Mermaid (`+bar() <!--` in a class
- * body is a TypeError) or in reading its db. The line to blame is the one whose
+ * Some failures carry no position: an architecture group inside a missing parent, a
+ * crash inside Mermaid or in reading its db. The line to blame is the one whose
  * removal lets the diagram through. Runs inside the caller's `exclusive` slot.
  */
 async function culprit(read: (source: string) => Promise<unknown>, source: string): Promise<{ line: number; text: string } | undefined> {

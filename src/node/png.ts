@@ -99,8 +99,12 @@ function jetBrainsMono(): Promise<string[]> {
   })());
 }
 
-/** Characters outside the bundled JetBrains Mono latin subset (CJK, emoji, Cyrillic, ...). */
-const BEYOND_LATIN = /[^\u0000-\u024F\u2000-\u206F\u20AC\u2122]/u;
+/**
+ * Characters the bundled JetBrains Mono (@fontsource's latin subset) has no glyph for:
+ * CJK, emoji, Cyrillic, but also `ł`, `č`, `ş` and arrows such as `→`.
+ */
+export const BEYOND_BUNDLED =
+  /[^\t\n\r\u0020-\u007E\u00A0-\u00FF\u0131\u0152\u0153\u2013\u2014\u2018-\u201A\u201C-\u201E\u2022\u2026\u2032\u2033\u2039\u203A\u2044\u20AC\u2122\u2191\u2193\u2212]/u;
 
 /** The text content of serialized SVG, entities decoded well enough to classify scripts. */
 function textOf(svg: string): string {
@@ -117,7 +121,7 @@ export async function svgToPng(svgText: string, scale = 2): Promise<Buffer> {
   const resvg = new Resvg(svg, {
     fitTo: { mode: 'zoom', value: scale },
     // Scanning system fonts costs as much as the render; only text the bundled faces lack needs them.
-    font: { fontFiles: await jetBrainsMono(), loadSystemFonts: BEYOND_LATIN.test(textOf(svg)), defaultFontFamily: 'JetBrains Mono' },
+    font: { fontFiles: await jetBrainsMono(), loadSystemFonts: BEYOND_BUNDLED.test(textOf(svg)), defaultFontFamily: 'JetBrains Mono' },
   });
   return resvg.render().asPng();
 }

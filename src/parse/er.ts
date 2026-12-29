@@ -46,7 +46,8 @@ export function erToIR(db: Db): DiagramIR {
       // An entity is a data store by definition; an explicit class may say otherwise.
       type: explicit.certainty === 'explicit' ? explicit.type : 'database',
       certainty: 'explicit',
-      parent: parentOf.get(name),
+      // Unlike a subgraph, an entity may sit in the subgraph that shares its name.
+      parent: subGraphs.find((sg) => sg.nodes.includes(name))?.id,
       classes,
       hint: 'entity',
       compartments: attributes(e.attributes ?? []),
