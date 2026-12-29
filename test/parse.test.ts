@@ -609,32 +609,35 @@ describe('errors that carry no position', () => {
     }
   }
 
-  test('a crash inside Mermaid names the line behind it', async () => {
-    const err = await parseMermaid('classDiagram\n  class A {\n    +ok()\n    +bar() <!--\n  }\n  A --> B').catch((e) => e);
+  /** Mermaid reports a missing parent group without saying where. */
+  const BAD = 'group g(cloud)[G] in nowhere';
+
+  test('an error without a position names the line behind it', async () => {
+    const err = await parseMermaid(`architecture-beta\n  service a(server)[A]\n  service b(server)[B]\n  ${BAD}\n  a:R --> L:b`).catch((e) => e);
     expect(err).toBeInstanceOf(MermaidParseError);
     expect(err.line).toBe(4);
-    expect(err.message).toBe('Could not read line 4: +bar() <!--');
+    expect(err.message).toBe(`Could not read line 4: ${BAD}`);
   });
 
   test('blanked front-matter does not shift the line', async () => {
-    const err = await parseMermaid('---\ntitle: T\n---\nclassDiagram\n  class A {\n    +bar() <!--\n  }').catch((e) => e);
+    const err = await parseMermaid(`---\ntitle: T\n---\narchitecture-beta\n  service a(server)[A]\n  ${BAD}`).catch((e) => e);
     expect(err.line).toBe(6);
   });
 
   test('later parses are not held up by the search', async () => {
-    await parseMermaid('classDiagram\n  class A {\n    +bar() <!--\n  }').catch(() => undefined);
+    await parseMermaid(`architecture-beta\n  ${BAD}`).catch(() => undefined);
     expect((await parseMermaid('flowchart LR\n  A --> B')).nodes).toHaveLength(2);
   });
 
   test('two bad lines: no single line to blame', async () => {
-    const err = await parseMermaid('classDiagram\n  class Y {\n    +bar() <!--\n  }\n  class Z {\n    +baz() <!--\n  }').catch((e) => e);
+    const err = await parseMermaid(`architecture-beta\n  ${BAD}\n  group h(cloud)[H] in nowhere`).catch((e) => e);
     expect(err).toBeInstanceOf(MermaidParseError);
     expect(err.line).toBeUndefined();
     expect(err.message).toMatch(/^Could not read this diagram/);
   });
 
   test('the search stops when its time is up', async () => {
-    const source = 'classDiagram\n  class A {\n    +ok()\n  }\n  class B {\n    +bar() <!--\n  }';
+    const source = `architecture-beta\n  service a(server)[A]\n  service b(server)[B]\n  service c(server)[C]\n  service d(server)[D]\n  ${BAD}`;
     expect((await counted(source)).err.line).toBe(6);
 
     let now = 0;
@@ -647,8 +650,8 @@ describe('errors that carry no position', () => {
   });
 
   test('a very long diagram is not searched at all', async () => {
-    const body = Array.from({ length: 134 }, (_, i) => `  class C${i} {\n    +m${i}()\n  }`).join('\n');
-    const { err, reads } = await counted(`classDiagram\n${body}\n  class Y {\n    +bar() <!--\n  }`);
+    const body = Array.from({ length: 401 }, (_, i) => `  service s${i}(server)[S]`).join('\n');
+    const { err, reads } = await counted(`architecture-beta\n${body}\n  ${BAD}`);
     expect(err).toBeInstanceOf(MermaidParseError);
     expect(err.line).toBeUndefined();
     expect(reads).toBe(1);

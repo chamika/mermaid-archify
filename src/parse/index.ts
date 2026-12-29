@@ -86,8 +86,8 @@ const MAX_SEARCHED_LINES = 400;
 const MAX_SEARCH_MS = 100;
 
 /**
- * Some failures carry no position: a crash inside Mermaid (`+bar() <!--` in a class
- * body is a TypeError) or in reading its db. The line to blame is the one whose
+ * Some failures carry no position: an architecture group inside a missing parent, a
+ * crash inside Mermaid or in reading its db. The line to blame is the one whose
  * removal lets the diagram through. Runs inside the caller's `exclusive` slot.
  */
 async function culprit(read: (source: string) => Promise<unknown>, source: string): Promise<{ line: number; text: string } | undefined> {

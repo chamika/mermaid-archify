@@ -12,7 +12,7 @@ Findings are ranked by impact. Each fix is one commit on `feat/audit-fixes`, wit
 | # | Impact | Area | Finding | Status |
 |---|---|---|---|---|
 | 1 | High | Bug | A group sharing its id with a node, or groups nested in each other, exhaust memory or crash | Fixed |
-| 2 | High | Bug | CLI, library and Markdown plugins drop label text before the first tag, and `<=` | Open |
+| 2 | High | Bug | CLI, library and Markdown plugins drop label text before the first tag, and `<=` | Fixed |
 | 3 | High | Bug | Sequence and state labels lose the text between `<` and `>` | Open |
 | 4 | High | Security | Vulnerable runtime dependencies: `dompurify`, `es-toolkit`, `ws` | Open |
 | 5 | High | Security | Critical advisory in the Vite dev server | Open |
@@ -48,8 +48,8 @@ stack. In the app this happens on the main thread, while typing.
 **2. Headless labels.** `A["a <b>bold</b>"]` renders as `bold`, and `A["n <= 3, m >= 4"]` as
 `= 4`; Chrome shows both whole. DOMPurify reads `nodeName` through `Node.prototype`, where
 happy-dom returns an empty string, so it removes `<body>` and the first text as unknown
-elements. happy-dom's HTML parser also drops `<` before `=`. The corpus snapshot had recorded
-the wrong labels, because vitest runs on happy-dom too.
+elements. happy-dom's HTML parser also drops `<` before `=`. The unit tests run on happy-dom too, so
+they could not notice; five of them even relied on a crash that only this bug causes.
 
 **3. `<` in sequence and state labels.** `A->>B: x < 5 and y > 3` renders as `x 3`, in the app
 too: `cleanLabel` removes anything between `<` and `>`, tag or not.

@@ -25,6 +25,23 @@ describe('render()', () => {
     expect(html).toContain('<script type="text/plain" id="ma-source">flowchart LR');
   });
 
+  test.each([
+    ['a <b>bold</b> word', 'a bold word'],
+    ['n <= 3, m >= 4', 'n <= 3, m >= 4'],
+    ['x < 5 and y > 3', 'x < 5 and y > 3'],
+    ['plain & <i>x</i>', 'plain & x'],
+  ])('labels keep the text a browser shows: %s', async (label, shown) => {
+    const { scene } = await render(`flowchart LR\n  A["${label}"] -->|"${label}"| B`);
+    expect(scene.nodes[0].label).toBe(shown);
+    expect(scene.edges[0].label).toBe(shown);
+  });
+
+  test('labels still lose scripts and event handlers', async () => {
+    const { scene, svg } = await render('flowchart LR\n  A["ok <script>alert(1)</script><img src=x onerror=alert(2)> end"]');
+    expect(scene.nodes[0].label).toBe('ok  end');
+    expect(svg).not.toMatch(/alert|onerror/);
+  });
+
   test('leaves no DOM behind for the rest of the process, even after overlapping renders', async () => {
     const browserish = () => typeof window !== 'undefined' || typeof document !== 'undefined';
     await render(flow);
