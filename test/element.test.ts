@@ -117,4 +117,18 @@ describe('<mermaid-archify>', () => {
     expect(el.shadowRoot!.querySelectorAll('.ma-node')).toHaveLength(1);
     done();
   });
+
+  test('properties set before the element was defined are applied', () => {
+    const el = document.createElement('mermaid-archify') as HTMLElement & { scene: unknown; theme: unknown };
+    // What `el.scene = …` leaves behind on an element that is not upgraded yet.
+    const early = { configurable: true, writable: true, enumerable: true };
+    Object.defineProperty(el, 'scene', { ...early, value: scene });
+    Object.defineProperty(el, 'theme', { ...early, value: 'light' });
+    const done = mount(el);
+    expect(el.shadowRoot!.querySelectorAll('.ma-node')).toHaveLength(1);
+    expect(el.getAttribute('theme')).toBe('light');
+    el.scene = undefined;
+    expect(el.shadowRoot!.querySelectorAll('.ma-node')).toHaveLength(0);
+    done();
+  });
 });

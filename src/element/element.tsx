@@ -126,6 +126,8 @@ export class MermaidArchifyElement extends Base {
       root.append(this.#mount);
       adoptStyles(root);
     }
+    this.#upgrade('scene');
+    this.#upgrade('theme');
     this.#applyHeight();
     this.#unwatch = watchHostTheme(() => this.#paint());
     this.#content ??= new MutationObserver(() => {
@@ -134,6 +136,14 @@ export class MermaidArchifyElement extends Base {
     this.#content.observe(this, { childList: true, characterData: true, subtree: true });
     this.#paint();
     if (!this.#started) whenVisible(this, () => this.#start());
+  }
+
+  /** A property set before this class was defined sits on the element itself, hiding the accessor: apply it. */
+  #upgrade(name: 'scene' | 'theme') {
+    if (!Object.hasOwn(this, name)) return;
+    const value = this[name];
+    delete (this as Partial<this>)[name];
+    (this as Record<typeof name, unknown>)[name] = value;
   }
 
   disconnectedCallback() {
