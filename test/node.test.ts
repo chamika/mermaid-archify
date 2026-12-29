@@ -2,7 +2,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { MermaidParseError, render, svgToPng } from '../src/node';
 import { UsageError, expandInputs, formatFor, globBase, outputPath, planOutputs } from '../src/node/outputs';
 import { embedFonts } from '../src/export/fonts';
@@ -177,6 +177,22 @@ describe('svgToPng()', () => {
     }
     for (const c of 'łčşőğĐ→Ж漢🙂') expect(BEYOND_BUNDLED.test(c), c).toBe(true);
     expect(BEYOND_BUNDLED.test('Café “naïve” – 5 €…')).toBe(false);
+  });
+
+  test('fonts left in the temp directory by somebody else are not used', async () => {
+    const { svg } = await render('flowchart LR\n  A[Hello] --> B');
+    const expected = await svgToPng(svg);
+    const tmp = mkdtempSync(join(tmpdir(), 'ma-fonts-'));
+    mkdirSync(join(tmp, 'mermaid-archify-fonts'));
+    for (const face of FONT_FACES) writeFileSync(join(tmp, 'mermaid-archify-fonts', `jetbrains-mono-latin-${face}.ttf`), 'half a font');
+    vi.stubEnv('TMPDIR', tmp);
+    vi.resetModules();
+    try {
+      const fresh = await import('../src/node/png');
+      expect((await fresh.svgToPng(svg)).equals(expected)).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   test('renders a PNG at the requested scale', async () => {
