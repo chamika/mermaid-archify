@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest';
 import { MermaidParseError, render, svgToPng } from '../src/node';
 import { UsageError, expandInputs, formatFor, globBase, outputPath, planOutputs } from '../src/node/outputs';
 import { embedFonts } from '../src/export/fonts';
-import { bakeStyles } from '../src/node/png';
+import { BEYOND_BUNDLED, FONT_FACES, bakeStyles, woffToSfnt } from '../src/node/png';
 
 /** The headless library, in plain Node: no DOM until `render` installs one. */
 describe('render()', () => {
@@ -160,6 +160,17 @@ describe('svgToPng()', () => {
     expect(baked).toMatch(/letter-spacing="0\.88px"/); // 0.08em of 11px, not of the 16px root
   });
 
+  test('system fonts are loaded for every character the bundled faces cannot draw', () => {
+    const covered = Array.from({ length: 0x3000 }, (_, c) => String.fromCodePoint(c)).filter((c) => !/\s/.test(c) && !BEYOND_BUNDLED.test(c));
+    expect(covered.length).toBeGreaterThan(200);
+    for (const face of FONT_FACES) {
+      const glyphs = codePoints(woffToSfnt(readFileSync(`node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-${face}.woff`)));
+      expect(covered.filter((c) => !glyphs.has(c.codePointAt(0)!)), face).toEqual([]);
+    }
+    for (const c of 'łčşőğĐ→Ж漢🙂') expect(BEYOND_BUNDLED.test(c), c).toBe(true);
+    expect(BEYOND_BUNDLED.test('Café “naïve” – 5 €…')).toBe(false);
+  });
+
   test('renders a PNG at the requested scale', async () => {
     const { svg } = await render('flowchart LR\n  a --> b\n');
     const [w, h] = [/width="([\d.]+)"/.exec(svg)![1], /height="([\d.]+)"/.exec(svg)![1]].map(Number);
@@ -226,3 +237,20 @@ describe('CLI outputs', () => {
     expect(planOutputs([{ path: '-', base: '.' }], 'svg', {}, cwd)).toEqual(['-']);
   });
 });
+
+/** Code points a TrueType font maps to a glyph (its `cmap`, format 4: the Basic Multilingual Plane). */
+function codePoints(font: Buffer): Set<number> {
+  const out = new Set<number>();
+  const tables = Array.from({ length: font.readUInt16BE(4) }, (_, i) => 12 + i * 16);
+  const cmap = font.readUInt32BE(tables.find((at) => font.toString('latin1', at, at + 4) === 'cmap')! + 8);
+  for (let i = 0; i < font.readUInt16BE(cmap + 2); i++) {
+    const at = cmap + font.readUInt32BE(cmap + 4 + i * 8 + 4);
+    if (font.readUInt16BE(at) !== 4) continue;
+    const segments = font.readUInt16BE(at + 6) / 2;
+    for (let s = 0; s < segments; s++) {
+      const end = font.readUInt16BE(at + 14 + s * 2);
+      for (let c = font.readUInt16BE(at + 16 + segments * 2 + s * 2); c <= end; c++) out.add(c);
+    }
+  }
+  return out;
+}
