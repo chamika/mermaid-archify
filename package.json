@@ -60,28 +60,28 @@
     "preact": "10.29.8"
   },
   "devDependencies": {
-    "@codemirror/commands": "6.11.1",
-    "@codemirror/language": "6.12.4",
-    "@codemirror/lint": "6.9.7",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/lint": "6.9.8",
     "@codemirror/state": "6.7.6",
-    "@codemirror/view": "6.43.13",
+    "@codemirror/view": "6.44.5",
     "@fontsource/jetbrains-mono": "5.3.0",
     "@fortawesome/fontawesome-free": "7.3.1",
     "@lezer/highlight": "1.2.5",
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.66.1",
     "@preact/preset-vite": "2.10.6",
     "@types/markdown-it": "14.2.0",
-    "@types/node": "26.6.3",
+    "@types/node": "26.6.12",
     "codemirror": "6.0.2",
     "lz-string": "1.5.0",
-    "markdown-it": "15.0.3",
+    "markdown-it": "15.2.2",
     "rehype-stringify": "10.0.1",
     "remark-mdx": "3.1.1",
     "remark-parse": "11.0.0",
     "remark-rehype": "11.1.2",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "unified": "11.0.5",
     "vite": "8.4.6",
-    "vitest": "5.0.5"
+    "vitest": "5.1.2"
   }
 }
