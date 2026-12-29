@@ -17,7 +17,7 @@ Findings are ranked by impact. Each fix is one commit on `feat/audit-fixes`, wit
 | 4 | High | Security | Vulnerable runtime dependencies: `dompurify`, `es-toolkit`, `ws` | Fixed |
 | 5 | High | Security | Critical advisory in the Vite dev server | Fixed |
 | 6 | High | Bug | PNG from the CLI draws Polish, Czech, Turkish… letters as empty boxes | Fixed |
-| 7 | Medium | Security | A malformed or hostile Scene can hang or crash the page that embeds it | Open |
+| 7 | Medium | Security | A malformed or hostile Scene can hang or crash the page that embeds it | Fixed |
 | 8 | Medium | Bug | A class or icon named `constructor` crashes rendering; `#constructor;` prints JavaScript source | Open |
 | 9 | Medium | Bug | Large diagrams get a share link that opens as nothing | Open |
 | 10 | Medium | Bug | `<mermaid-archify>` error messages vanish when the page's theme changes | Open |
