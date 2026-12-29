@@ -39,6 +39,21 @@ describe('applyPins', () => {
     expect(JSON.stringify(scene)).toBe(before);
   });
 
+  test('shares routes and labels with the input without ever editing them', async () => {
+    const { ir, scene } = await laid('classDiagram\n  A "1" --> "*" B : has\n  B --> C : owns\n  A --> C');
+    const freeze = (x: unknown): void => {
+      if (typeof x !== 'object' || x === null) return;
+      Object.freeze(x);
+      Object.values(x).forEach(freeze);
+    };
+    freeze(scene);
+    // Up and to the left of everything, so the whole canvas shifts as well.
+    const r = applyPins(scene, { A: [-300, -200], C: [40, 60] }, { ir });
+    expect(r.applied).toEqual(['A', 'C']);
+    checkScene(r.scene);
+    expect(applyPins(structuredClone(scene) as Scene, { A: [-300, -200], C: [40, 60] }, { ir }).scene).toEqual(r.scene);
+  });
+
   test('a pin onto another node is ignored and the scene is unchanged', async () => {
     const { ir, scene } = await laid(FLOW);
     const [a, b] = [node(scene, 'stripe'), node(scene, 'api')];

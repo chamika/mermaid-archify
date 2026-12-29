@@ -23,7 +23,7 @@ Findings are ranked by impact. Each fix is one commit on `feat/audit-fixes`, wit
 | 10 | Medium | Bug | `<mermaid-archify>` error messages vanish when the page's theme changes | Fixed |
 | 11 | Medium | Bug | A sequence diagram without participants has width `-Infinity` | Fixed |
 | 12 | Medium | Bug | markdown-it: a dead render worker stalls the build for 60 s per diagram | Fixed |
-| 13 | Medium | Performance | Dragging a node re-clones the whole scene once per pin, every frame | Open |
+| 13 | Medium | Performance | Dragging a node on a large diagram with pins takes about 0.3 s a frame | Fixed |
 | 14 | Medium | Bug | One failed lazy download breaks rendering until the page is reloaded | Open |
 | 15 | Medium | CI | The deploy job fails on every Dependabot PR | Open |
 | 16 | Medium | Tests | `pages-cleanup.mjs`, which deletes deployments, has no tests | Open |
@@ -87,7 +87,9 @@ attributes and console errors. A block without participants does it too.
 **12. Dead worker.** The code expects `worker.threadId` to turn `-1`, but that needs the event
 loop, which is blocked while waiting, so every failure takes the full timeout.
 
-**13. Pins.** 40 pins on a 480-edge diagram take about 330 ms per frame of a drag.
+**13. Pins.** Every pin is applied again on every frame of a drag: 40 pins on a 480-edge diagram
+take 290 ms. Most of it goes into testing each candidate route against each node, some into
+deep-copying the scene once per pin.
 
 **14. Lazy imports.** The promise for Mermaid and for the icon table is kept even when it
 rejects, so a brief network failure lasts until a reload. Found by reading.
