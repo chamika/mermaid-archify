@@ -12,50 +12,94 @@ export class LayoutTimeoutError extends Error {
   }
 }
 
+/** A layout in progress on some worker. */
+interface Job {
+  /** Start over on the current worker. */
+  run: () => void;
+  fail: (err: unknown) => void;
+}
+
+/** One worker and the layouts sent to it. */
+interface Running {
+  elk: InstanceType<typeof ELK>;
+  jobs: Set<Job>;
+}
+
 /**
  * ELK in a Web Worker. A layout that is superseded (`signal`), runs past
  * LAYOUT_TIMEOUT_MS or crashes the worker ends that worker, since ELK cannot be
- * interrupted any other way; the next layout starts a fresh one.
+ * interrupted any other way; the next layout starts a fresh one. Other layouts waiting
+ * on a worker ended that way (several diagrams on a page share one) start over there.
  */
 export function workerElk(makeWorker: () => Worker): (signal?: AbortSignal) => ElkLike {
-  let current: { elk: InstanceType<typeof ELK>; crashed: Promise<never> } | undefined;
-  const stop = () => {
-    current?.elk.terminateWorker();
-    current = undefined;
+  let current: Running | undefined;
+  /** End a worker; returns the layouts it still had. */
+  const end = (w: Running): Job[] => {
+    if (current === w) current = undefined;
+    w.elk.terminateWorker();
+    const left = [...w.jobs];
+    w.jobs.clear();
+    return left;
   };
-  const start = () => {
-    let crash!: (err: Error) => void;
-    const crashed = new Promise<never>((_, reject) => (crash = reject));
-    crashed.catch(() => undefined);
+  const start = (): Running => {
+    const jobs = new Set<Job>();
     const elk = new ELK({
       workerFactory: () => {
         const worker = makeWorker();
-        worker.addEventListener('error', (e) => crash(new Error(e.message || 'The layout worker stopped')));
+        // Which layout crashed it is unknown, so all of them fail.
+        worker.addEventListener('error', (e) => {
+          const err = new Error(e.message || 'The layout worker stopped');
+          for (const job of end(running)) job.fail(err);
+        });
         return worker;
       },
     });
-    return { elk, crashed };
+    const running: Running = { elk, jobs };
+    return running;
   };
 
   return (signal) => ({
     layout(graph) {
       if (signal?.aborted) return Promise.reject(signal.reason);
-      current ??= start();
-      const { elk, crashed } = current;
       return new Promise((resolve, reject) => {
-        const fail = (err: unknown) => {
-          stop();
-          reject(err);
+        let on: Running;
+        let timer: ReturnType<typeof setTimeout>;
+        const leave = () => {
+          clearTimeout(timer);
+          signal?.removeEventListener('abort', onAbort);
+          on.jobs.delete(job);
         };
-        const timer = setTimeout(() => fail(new LayoutTimeoutError()), LAYOUT_TIMEOUT_MS);
-        const onAbort = () => fail(signal!.reason);
-        signal?.addEventListener('abort', onAbort, { once: true });
-        Promise.race([elk.layout(graph), crashed])
-          .then(resolve, fail)
-          .finally(() => {
+        const job: Job = {
+          run() {
             clearTimeout(timer);
-            signal?.removeEventListener('abort', onAbort);
-          });
+            const w = (on = current ??= start());
+            w.jobs.add(job);
+            timer = setTimeout(() => stop(new LayoutTimeoutError()), LAYOUT_TIMEOUT_MS);
+            // A worker that was ended never answers; ignore one that somehow does.
+            w.elk.layout(graph).then(
+              (laid) => {
+                if (!w.jobs.has(job)) return;
+                leave();
+                resolve(laid);
+              },
+              (err) => {
+                if (w.jobs.has(job)) stop(err);
+              },
+            );
+          },
+          fail(err) {
+            leave();
+            reject(err);
+          },
+        };
+        /** This layout is over, and its worker with it; the others there start over. */
+        const stop = (err: unknown) => {
+          job.fail(err);
+          for (const other of end(on)) other.run();
+        };
+        const onAbort = () => stop(signal!.reason);
+        signal?.addEventListener('abort', onAbort, { once: true });
+        job.run();
       });
     },
   });

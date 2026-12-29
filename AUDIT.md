@@ -27,7 +27,7 @@ Findings are ranked by impact. Each fix is one commit on `feat/audit-fixes`, wit
 | 14 | Medium | Bug | One failed lazy download breaks rendering until the page is reloaded | Fixed |
 | 15 | Medium | CI | The deploy job fails on every Dependabot PR | Fixed |
 | 16 | Medium | Tests | `pages-cleanup.mjs`, which deletes deployments, has no tests | Fixed |
-| 17 | Medium | Tests | The ELK worker's timeout, abort and crash handling has no unit tests | Open |
+| 17 | Medium | Bug | With several diagrams on a page, one layout timing out stalls the others; the code has no tests | Fixed |
 | 18 | Low | Bug | A control character in a label makes the SVG invalid and PNG export fail | Open |
 | 19 | Low | Bug | `el.scene = …` set before the element's script loads is ignored | Open |
 | 20 | Low | Bug | Pasting a share link into an open tab ignores its `focus` | Open |
@@ -96,6 +96,10 @@ rejects, so a brief network failure lasts until a reload. Found by reading.
 
 **15. Dependabot.** Its runs get no secrets, so `wrangler` has no API token (seen on PR #40).
 A permanently red check hides real failures.
+
+**17. Shared ELK worker.** Found while writing the missing tests. A layout that timed out ended
+the shared worker, and with it the other elements' layouts: they waited out their own 20 s,
+then ended the *new* worker as well.
 
 **22. Fonts.** Written straight to their final path in the temp folder, and any existing file
 is trusted.
