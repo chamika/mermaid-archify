@@ -694,3 +694,19 @@ describe('labels that read as actions are not components', () => {
   });
 });
 
+describe('angle brackets in labels', () => {
+  const label = async (src: string) => (await parseMermaid(src)).edges[0].label;
+
+  test.each(['x < 5 and y > 3', 'latency <1ms> ok', 'A <-> B', 'n <= 3, m >= 4', 'p<0.05 & q>1'])('%s is text in every kind of diagram', async (text) => {
+    expect(await label(`sequenceDiagram\n  A->>B: ${text}`)).toBe(text);
+    expect(await label(`stateDiagram-v2\n  A --> B: ${text}`)).toBe(text);
+    expect(await label(`classDiagram\n  A --> B : ${text}`)).toBe(text);
+    expect(await label(`flowchart LR\n  A -->|"${text}"| B`)).toBe(text);
+  });
+
+  test('tags and comments are still markup', async () => {
+    expect(await label('sequenceDiagram\n  A->>B: a <b class="x">bold</b> <i>word</i>')).toBe('a bold word');
+    expect(await label('sequenceDiagram\n  A->>B: one<br/>two')).toBe('one\ntwo');
+    expect(await label('sequenceDiagram\n  A->>B: a <!-- hidden --> b')).toBe('a  b');
+  });
+});

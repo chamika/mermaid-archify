@@ -71,7 +71,8 @@ export function cleanLabel(raw: unknown, { icons = false }: CleanOptions = {}): 
   s = s
     .replaceAll(BR, '\n')
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]+>/g, '');
+    // Only what HTML reads as a tag or a comment: `x < 5 and y > 3` and `A <-> B` are text.
+    .replace(/<!--[\s\S]*?-->|<\/?[a-z][^<>]*>/gi, '');
   s = decodeMermaidEntities(s)
     .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, e: string) => ENTITIES[e])
     .replace(/^"`|`"$/g, '')

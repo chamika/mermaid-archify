@@ -13,7 +13,7 @@ Findings are ranked by impact. Each fix is one commit on `feat/audit-fixes`, wit
 |---|---|---|---|---|
 | 1 | High | Bug | A group sharing its id with a node, or groups nested in each other, exhaust memory or crash | Fixed |
 | 2 | High | Bug | CLI, library and Markdown plugins drop label text before the first tag, and `<=` | Fixed |
-| 3 | High | Bug | Sequence and state labels lose the text between `<` and `>` | Open |
+| 3 | High | Bug | Sequence and state labels lose the text between `<` and `>` | Fixed |
 | 4 | High | Security | Vulnerable runtime dependencies: `dompurify`, `es-toolkit`, `ws` | Open |
 | 5 | High | Security | Critical advisory in the Vite dev server | Open |
 | 6 | High | Bug | PNG from the CLI draws Polish, Czech, Turkish… letters as empty boxes | Open |
