@@ -2,6 +2,7 @@ import type { DiagramIR } from '../ir/types';
 import { hasIcons, iconKeys, removeIcon } from '../icons/fa';
 import { resolveIcons } from '../icons/resolve';
 import { settleTypes } from '../ir/classify';
+import { untangle } from '../ir/untangle';
 import { architectureToIR } from './architecture';
 import { classToIR } from './class';
 import { erToIR } from './er';
@@ -69,6 +70,7 @@ export async function parseMermaid(text: string): Promise<DiagramIR> {
       throw new MermaidParseError(`Could not read this diagram: ${e.message}`);
     }
   });
+  untangle(ir);
   if (ir.kind !== 'state') settleTypes(ir.nodes);
   await adapt(() => attachIcons(ir));
   ir.title ??= frontmatterTitle(text);
